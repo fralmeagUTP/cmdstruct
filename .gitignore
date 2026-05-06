@@ -1,0 +1,17 @@
+# Binarios y objetos
+build/
+bin/
+obj/
+*.exe
+*.o
+*.out
+*.app
+
+# Archivos de depuración y VS Code
+.vscode/
+*.log
+*.tmp
+
+# Otros
+.DS_Store
+test_output.txt
