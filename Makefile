@@ -26,7 +26,7 @@ TEST_OBJS = $(filter-out $(MAIN_OBJ), $(OBJS))
 TEST_TARGET = $(BIN_DIR)/tests_runner.exe
 
 # Phony targets
-.PHONY: all clean run test dirs
+.PHONY: all clean run test docs dirs
 
 all: dirs $(TARGET)
 
@@ -59,3 +59,6 @@ test: dirs $(TEST_OBJS)
 	$(CC) $(CFLAGS) $(INCLUDES) $(TEST_OBJS) $(TEST_SRCS) -o $(TEST_TARGET)
 	@echo "Ejecutando pruebas..."
 	@$(TEST_TARGET)
+
+docs:
+	@doxygen Doxyfile

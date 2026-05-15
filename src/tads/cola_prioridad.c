@@ -9,6 +9,17 @@ struct cp_nodo {
     struct cp_nodo *sgte;
 };
 
+static CPNodo *cp_crear_nodo(int valor, int prioridad) {
+    CPNodo *nuevo = (CPNodo *)malloc(sizeof(CPNodo));
+    if (nuevo == NULL) {
+        return NULL;
+    }
+    nuevo->valor = valor;
+    nuevo->prioridad = prioridad;
+    nuevo->sgte = NULL;
+    return nuevo;
+}
+
 /**
  * @brief Inicializa una ColaPrioridad poniéndola en estado vacío.
  *
@@ -26,6 +37,7 @@ void cp_inicializar(ColaPrioridad *cola) {
     }
     cola->delante = NULL;
     cola->atras = NULL;
+    cola->cantidad = 0;
 }
 
 /**
@@ -55,14 +67,10 @@ bool cp_encolar(ColaPrioridad *cola, int valor, int prioridad) {
         return false;
     }
 
-    nuevo = (CPNodo *)malloc(sizeof(CPNodo));
+    nuevo = cp_crear_nodo(valor, prioridad);
     if (nuevo == NULL) {
         return false;
     }
-
-    nuevo->valor = valor;
-    nuevo->prioridad = prioridad;
-    nuevo->sgte = NULL;
 
     if (cola->delante == NULL) {
         cola->delante = nuevo;
@@ -70,6 +78,7 @@ bool cp_encolar(ColaPrioridad *cola, int valor, int prioridad) {
         cola->atras->sgte = nuevo;
     }
     cola->atras = nuevo;
+    cola->cantidad++;
     return true;
 }
 
@@ -135,6 +144,9 @@ bool cp_desencolar(ColaPrioridad *cola, int *valor, int *prioridad) {
     *valor = objetivo->valor;
     *prioridad = objetivo->prioridad;
     free(objetivo);
+    if (cola->cantidad > 0) {
+        cola->cantidad--;
+    }
     return true;
 }
 
@@ -149,36 +161,23 @@ bool cp_desencolar(ColaPrioridad *cola, int *valor, int *prioridad) {
  * @note Complejidad temporal: O(1).
  */
 bool cp_vacia(const ColaPrioridad *cola) {
-    return cola == NULL || cola->delante == NULL;
+    return cola == NULL || cola->cantidad == 0;
 }
 
 /**
  * @brief Cuenta el número de elementos presentes en la cola.
  *
- * @details
- * Recorre todos los nodos desde @c delante hasta el final,
- * incrementando un contador en cada paso.
- *
  * @param[in] cola Puntero constante a la ColaPrioridad.
  *
  * @return Número de nodos (>= 0). Retorna 0 si @p cola es NULL.
  *
- * @note Complejidad temporal: O(n).
+ * @note Complejidad temporal: O(1).
  */
 int cp_contar(const ColaPrioridad *cola) {
-    int cantidad = 0;
-    CPNodo *aux;
-
     if (cola == NULL) {
         return 0;
     }
-
-    aux = cola->delante;
-    while (aux != NULL) {
-        cantidad++;
-        aux = aux->sgte;
-    }
-    return cantidad;
+    return cola->cantidad;
 }
 
 /**
@@ -313,4 +312,5 @@ void cp_vaciar(ColaPrioridad *cola) {
 
     cola->delante = NULL;
     cola->atras = NULL;
+    cola->cantidad = 0;
 }

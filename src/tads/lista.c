@@ -34,6 +34,7 @@ void lista_inicializar(Lista *lista) {
         return;
     }
     lista->cabeza = NULL;
+    lista->cantidad = 0;
 }
 
 /**
@@ -66,6 +67,7 @@ bool lista_insertar_inicio(Lista *lista, int valor) {
 
     q->sgte = lista->cabeza;
     lista->cabeza = q;
+    lista->cantidad++;
     return true;
 }
 
@@ -101,6 +103,7 @@ bool lista_insertar_final(Lista *lista, int valor) {
 
     if (lista->cabeza == NULL) {
         lista->cabeza = q;
+        lista->cantidad++;
         return true;
     }
 
@@ -109,6 +112,7 @@ bool lista_insertar_final(Lista *lista, int valor) {
         t = t->sgte;
     }
     t->sgte = q;
+    lista->cantidad++;
     return true;
 }
 
@@ -163,6 +167,7 @@ bool lista_insertar_posicion(Lista *lista, int valor, int pos) {
 
     q->sgte = actual->sgte;
     actual->sgte = q;
+    lista->cantidad++;
 
     return true;
 }
@@ -247,6 +252,9 @@ bool lista_eliminar_primero(Lista *lista, int valor) {
                 ant->sgte = p->sgte;
             }
             free(p);
+            if (lista->cantidad > 0) {
+                lista->cantidad--;
+            }
             return true;
         }
         ant = p;
@@ -296,6 +304,9 @@ int lista_eliminar_todos(Lista *lista, int valor) {
             }
             free(tmp);
             eliminados++;
+            if (lista->cantidad > 0) {
+                lista->cantidad--;
+            }
         } else {
             ant = q;
             q = q->sgte;
@@ -460,35 +471,23 @@ bool lista_orden_asc(const Lista *lista) {
  * @note Complejidad temporal: O(1).
  */
 bool lista_vacia(const Lista *lista) {
-    return lista == NULL || lista->cabeza == NULL;
+    return lista == NULL || lista->cantidad == 0;
 }
 
 /**
  * @brief Cuenta el número de nodos de la lista.
  *
- * @details
- * Recorre la lista desde @c cabeza hasta el último nodo, incrementando
- * un contador en cada paso.
- *
  * @param[in] lista Puntero constante a la Lista.
  *
  * @return Número de nodos (>= 0). Retorna 0 si @p lista es NULL.
  *
- * @note Complejidad temporal: O(n).
+ * @note Complejidad temporal: O(1).
  */
 int lista_contar(const Lista *lista) {
-    int cantidad = 0;
-    Nodo *aux;
     if (lista == NULL) {
         return 0;
     }
-
-    aux = lista->cabeza;
-    while (aux != NULL) {
-        cantidad++;
-        aux = aux->sgte;
-    }
-    return cantidad;
+    return lista->cantidad;
 }
 
 /**
@@ -613,4 +612,5 @@ void lista_destruir(Lista *lista) {
         aux = next;
     }
     lista->cabeza = NULL;
+    lista->cantidad = 0;
 }

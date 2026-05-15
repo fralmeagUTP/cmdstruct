@@ -19,6 +19,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+/** @defgroup tad_grafo TAD Grafo
+ *  @brief Operaciones estructurales y algoritmos sobre grafos.
+ *  @{
+ */
+
 /* ============================================================================
  * Tipo opaco del grafo
  * ============================================================================ */
@@ -493,5 +498,7 @@ void grafo_liberar_camino(GrafoCamino *camino);
  * @note La cadena retornada es estática y no debe liberarse
  */
 const char *grafo_estado_cadena(GrafoEstado estado);
+
+/** @} */
 
 #endif /* GRAFO_H */

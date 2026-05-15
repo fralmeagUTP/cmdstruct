@@ -10,6 +10,11 @@
  * en el archivo avl_tad.c.
  */
 
+/** @defgroup tad_avl TAD AVL
+ *  @brief Operaciones de arbol AVL.
+ *  @{
+ */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -192,6 +197,8 @@ int avl_es_valido(const Avl *arbol);
  * @param arbol AVL a imprimir.
  */
 void avl_imprimir_arbol(const Avl *arbol);
+
+/** @} */
 
 #ifdef __cplusplus
 }

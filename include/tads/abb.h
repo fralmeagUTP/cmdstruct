@@ -2,11 +2,16 @@
 #define ABB_H
 
 /**
- * @file abb_tad.h
+ * @file abb.h
  * @brief API pública para un Tipo Abstracto de Datos Árbol Binario de Búsqueda (ABB).
  *
  * Este módulo implementa un ABB de enteros en C estándar. La representación interna
  * del árbol y de sus nodos queda encapsulada en el archivo .c.
+ */
+
+/** @defgroup tad_abb TAD ABB
+ *  @brief Operaciones de arbol binario de busqueda.
+ *  @{
  */
 
 #include <stddef.h>
@@ -155,6 +160,8 @@ int abb_es_valido(const Abb *arbol);
  * @param arbol ABB a imprimir.
  */
 void abb_imprimir_arbol(const Abb *arbol);
+
+/** @} */
 
 #ifdef __cplusplus
 }

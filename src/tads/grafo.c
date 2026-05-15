@@ -38,12 +38,28 @@ typedef struct NodoVertice {
     struct NodoVertice *siguiente;  /**< Siguiente vÃ©rtice */
 } NodoVertice;
 
+typedef struct IndiceVertice {
+    int clave;
+    NodoVertice *nodo;
+    unsigned char estado; /* 0: vacio, 1: ocupado, 2: borrado */
+} IndiceVertice;
+
+typedef struct MapaVertices {
+    IndiceVertice *tabla;
+    size_t capacidad;
+    size_t usados;
+    size_t borrados;
+} MapaVertices;
+
 /**
  * @brief Estructura interna del grafo.
  */
 struct Grafo {
-    NodoVertice *cabeza;            /**< Cabeza de la lista de vÃ©rtices */
+    NodoVertice *cabeza;            /**< Cabeza de la lista de vÃƒÂ©rtices */
     bool dirigido;                  /**< true si dirigido; false si no dirigido */
+    size_t cantidad_vertices;
+    size_t cantidad_aristas;
+    MapaVertices indice_vertices;
 };
 
 /**
@@ -67,6 +83,96 @@ static int grafo_indice_vertice(const int *vertices, size_t n, int id_vertice)
         }
     }
     return -1;
+}
+
+typedef struct VerticeIndice {
+    int id;
+    int indice;
+} VerticeIndice;
+
+static int comparar_vertice_indice(const void *a, const void *b)
+{
+    const VerticeIndice *va = (const VerticeIndice *)a;
+    const VerticeIndice *vb = (const VerticeIndice *)b;
+    if (va->id < vb->id) return -1;
+    if (va->id > vb->id) return 1;
+    return 0;
+}
+
+static VerticeIndice *grafo_crear_mapa_indices(const int *vertices, size_t n)
+{
+    VerticeIndice *mapa;
+    size_t i;
+
+    if (vertices == NULL || n == 0) {
+        return NULL;
+    }
+
+    mapa = (VerticeIndice *)malloc(n * sizeof(VerticeIndice));
+    if (mapa == NULL) {
+        return NULL;
+    }
+
+    for (i = 0; i < n; i++) {
+        mapa[i].id = vertices[i];
+        mapa[i].indice = (int)i;
+    }
+
+    qsort(mapa, n, sizeof(VerticeIndice), comparar_vertice_indice);
+    return mapa;
+}
+
+static int grafo_buscar_indice_mapa(const VerticeIndice *mapa, size_t n, int id)
+{
+    size_t lo = 0;
+    size_t hi = n;
+
+    if (mapa == NULL || n == 0) {
+        return -1;
+    }
+
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (mapa[mid].id == id) {
+            return mapa[mid].indice;
+        }
+        if (mapa[mid].id < id) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+
+    return -1;
+}
+
+static bool grafo_peso_desde_nodo(const NodoVertice *origen, int destino, int *peso)
+{
+    NodoArista *arista;
+
+    if (origen == NULL || peso == NULL) {
+        return false;
+    }
+
+    arista = origen->aristas;
+    while (arista != NULL) {
+        if (arista->destino == destino) {
+            *peso = arista->peso;
+            return true;
+        }
+        arista = arista->siguiente;
+    }
+
+    return false;
+}
+
+static int comparar_arista_peso(const void *a, const void *b)
+{
+    const GrafoArista *ea = (const GrafoArista *)a;
+    const GrafoArista *eb = (const GrafoArista *)b;
+    if (ea->peso < eb->peso) return -1;
+    if (ea->peso > eb->peso) return 1;
+    return 0;
 }
 
 /**
@@ -127,6 +233,169 @@ static void uf_union(int *padre, int *rango, int x, int y)
     }
 }
 
+static size_t indice_hash(int clave, size_t capacidad)
+{
+    unsigned int h = (unsigned int)clave;
+    h ^= h >> 16;
+    h *= 0x7feb352dU;
+    h ^= h >> 15;
+    h *= 0x846ca68bU;
+    h ^= h >> 16;
+    return (size_t)h & (capacidad - 1U);
+}
+
+static bool mapa_vertices_redimensionar(MapaVertices *mapa, size_t nueva_capacidad)
+{
+    IndiceVertice *nueva_tabla;
+    size_t i;
+
+    if (mapa == NULL || nueva_capacidad < 16) {
+        return false;
+    }
+
+    nueva_tabla = (IndiceVertice *)calloc(nueva_capacidad, sizeof(IndiceVertice));
+    if (nueva_tabla == NULL) {
+        return false;
+    }
+
+    for (i = 0; i < mapa->capacidad; i++) {
+        if (mapa->tabla[i].estado == 1U) {
+            size_t pos = indice_hash(mapa->tabla[i].clave, nueva_capacidad);
+            while (nueva_tabla[pos].estado == 1U) {
+                pos = (pos + 1U) & (nueva_capacidad - 1U);
+            }
+            nueva_tabla[pos] = mapa->tabla[i];
+        }
+    }
+
+    free(mapa->tabla);
+    mapa->tabla = nueva_tabla;
+    mapa->capacidad = nueva_capacidad;
+    mapa->borrados = 0U;
+    return true;
+}
+
+static bool mapa_vertices_inicializar(MapaVertices *mapa)
+{
+    if (mapa == NULL) {
+        return false;
+    }
+    mapa->tabla = NULL;
+    mapa->capacidad = 0U;
+    mapa->usados = 0U;
+    mapa->borrados = 0U;
+    return mapa_vertices_redimensionar(mapa, 16U);
+}
+
+static void mapa_vertices_destruir(MapaVertices *mapa)
+{
+    if (mapa == NULL) {
+        return;
+    }
+    free(mapa->tabla);
+    mapa->tabla = NULL;
+    mapa->capacidad = 0U;
+    mapa->usados = 0U;
+    mapa->borrados = 0U;
+}
+
+static NodoVertice *mapa_vertices_buscar(const MapaVertices *mapa, int clave)
+{
+    size_t pos;
+    size_t intentos;
+
+    if (mapa == NULL || mapa->tabla == NULL || mapa->capacidad == 0U) {
+        return NULL;
+    }
+
+    pos = indice_hash(clave, mapa->capacidad);
+    for (intentos = 0; intentos < mapa->capacidad; intentos++) {
+        const IndiceVertice *e = &mapa->tabla[pos];
+        if (e->estado == 0U) {
+            return NULL;
+        }
+        if (e->estado == 1U && e->clave == clave) {
+            return e->nodo;
+        }
+        pos = (pos + 1U) & (mapa->capacidad - 1U);
+    }
+
+    return NULL;
+}
+
+static bool mapa_vertices_insertar(MapaVertices *mapa, int clave, NodoVertice *nodo)
+{
+    size_t pos;
+    size_t intentos;
+    size_t primer_borrado = (size_t)-1;
+
+    if (mapa == NULL || mapa->tabla == NULL || mapa->capacidad == 0U || nodo == NULL) {
+        return false;
+    }
+
+    if (((mapa->usados + mapa->borrados + 1U) * 10U) >= (mapa->capacidad * 7U)) {
+        if (!mapa_vertices_redimensionar(mapa, mapa->capacidad * 2U)) {
+            return false;
+        }
+    }
+
+    pos = indice_hash(clave, mapa->capacidad);
+    for (intentos = 0; intentos < mapa->capacidad; intentos++) {
+        IndiceVertice *e = &mapa->tabla[pos];
+        if (e->estado == 1U) {
+            if (e->clave == clave) {
+                e->nodo = nodo;
+                return true;
+            }
+        } else if (e->estado == 2U) {
+            if (primer_borrado == (size_t)-1) {
+                primer_borrado = pos;
+            }
+        } else {
+            size_t destino = (primer_borrado != (size_t)-1) ? primer_borrado : pos;
+            mapa->tabla[destino].clave = clave;
+            mapa->tabla[destino].nodo = nodo;
+            mapa->tabla[destino].estado = 1U;
+            mapa->usados++;
+            if (primer_borrado != (size_t)-1) {
+                mapa->borrados--;
+            }
+            return true;
+        }
+        pos = (pos + 1U) & (mapa->capacidad - 1U);
+    }
+
+    return false;
+}
+
+static bool mapa_vertices_eliminar(MapaVertices *mapa, int clave)
+{
+    size_t pos;
+    size_t intentos;
+
+    if (mapa == NULL || mapa->tabla == NULL || mapa->capacidad == 0U) {
+        return false;
+    }
+
+    pos = indice_hash(clave, mapa->capacidad);
+    for (intentos = 0; intentos < mapa->capacidad; intentos++) {
+        IndiceVertice *e = &mapa->tabla[pos];
+        if (e->estado == 0U) {
+            return false;
+        }
+        if (e->estado == 1U && e->clave == clave) {
+            e->estado = 2U;
+            e->nodo = NULL;
+            mapa->usados--;
+            mapa->borrados++;
+            return true;
+        }
+        pos = (pos + 1U) & (mapa->capacidad - 1U);
+    }
+
+    return false;
+}
+
 /* ============================================================================
  * Funciones auxiliares privadas
  * ============================================================================ */
@@ -141,15 +410,8 @@ static void uf_union(int *padre, int *rango, int x, int y)
 static NodoVertice *grafo_buscar_vertice(const Grafo *grafo, int vertice)
 {
     if (!grafo) return NULL;
-    
-    NodoVertice *actual = grafo->cabeza;
-    while (actual) {
-        if (actual->vertice == vertice) {
-            return actual;
-        }
-        actual = actual->siguiente;
-    }
-    return NULL;
+
+    return mapa_vertices_buscar(&grafo->indice_vertices, vertice);
 }
 
 /**
@@ -267,6 +529,12 @@ Grafo *grafo_crear(bool dirigido)
     
     nuevo->cabeza = NULL;
     nuevo->dirigido = dirigido;
+    nuevo->cantidad_vertices = 0U;
+    nuevo->cantidad_aristas = 0U;
+    if (!mapa_vertices_inicializar(&nuevo->indice_vertices)) {
+        free(nuevo);
+        return NULL;
+    }
     
     return nuevo;
 }
@@ -290,7 +558,8 @@ void grafo_destruir(Grafo **grafo)
         grafo_liberar_aristas(temp);
         free(temp);
     }
-    
+
+    mapa_vertices_destruir(&(*grafo)->indice_vertices);
     free(*grafo);
     *grafo = NULL;
 }
@@ -329,7 +598,7 @@ GrafoEstado grafo_insertar_vertice(Grafo *grafo, int vertice)
 {
     if (!grafo) return GRAFO_ERROR_NULO;
     
-    if (grafo_existe_vertice(grafo, vertice)) {
+    if (grafo_buscar_vertice(grafo, vertice) != NULL) {
         return GRAFO_ERROR_YA_EXISTE;
     }
     
@@ -339,7 +608,14 @@ GrafoEstado grafo_insertar_vertice(Grafo *grafo, int vertice)
     nuevo->vertice = vertice;
     nuevo->aristas = NULL;
     nuevo->siguiente = grafo->cabeza;
+
+    if (!mapa_vertices_insertar(&grafo->indice_vertices, vertice, nuevo)) {
+        free(nuevo);
+        return GRAFO_ERROR_MEMORIA;
+    }
+
     grafo->cabeza = nuevo;
+    grafo->cantidad_vertices++;
     
     return GRAFO_OK;
 }
@@ -380,6 +656,8 @@ GrafoEstado grafo_insertar_arista(Grafo *grafo, int origen, int destino, int pes
             return GRAFO_ERROR_MEMORIA;
         }
     }
+
+    grafo->cantidad_aristas++;
     
     return GRAFO_OK;
 }
@@ -396,39 +674,73 @@ GrafoEstado grafo_insertar_arista(Grafo *grafo, int origen, int destino, int pes
  */
 GrafoEstado grafo_eliminar_vertice(Grafo *grafo, int vertice)
 {
+    size_t salientes = 0U;
+    size_t entrantes = 0U;
+    NodoVertice *eliminar = NULL;
+    NodoVertice *anterior = NULL;
+
     if (!grafo) return GRAFO_ERROR_NULO;
-    
-    NodoVertice *nodo = grafo_buscar_vertice(grafo, vertice);
-    if (!nodo) return GRAFO_ERROR_NO_EXISTE;
-    
-    /* Eliminar aristas incidentes de otros vÃ©rtices */
-    NodoVertice *actual = grafo->cabeza;
-    while (actual) {
-        if (actual->vertice != vertice) {
-            grafo_eliminar_arista_interna(actual, vertice);
+
+    eliminar = grafo_buscar_vertice(grafo, vertice);
+    if (!eliminar) return GRAFO_ERROR_NO_EXISTE;
+
+    {
+        NodoArista *a = eliminar->aristas;
+        while (a != NULL) {
+            salientes++;
+            a = a->siguiente;
         }
-        actual = actual->siguiente;
     }
-    
-    /* Eliminar el vÃ©rtice de la lista */
-    if (grafo->cabeza->vertice == vertice) {
-        NodoVertice *temp = grafo->cabeza;
-        grafo->cabeza = grafo->cabeza->siguiente;
-        grafo_liberar_aristas(temp);
-        free(temp);
+
+    {
+        NodoVertice *actual = grafo->cabeza;
+        while (actual) {
+            if (actual != eliminar && grafo_eliminar_arista_interna(actual, vertice)) {
+                entrantes++;
+            }
+            actual = actual->siguiente;
+        }
+    }
+
+    if (grafo->cabeza == eliminar) {
+        grafo->cabeza = eliminar->siguiente;
     } else {
-        NodoVertice *anterior = grafo->cabeza;
-        while (anterior && anterior->siguiente->vertice != vertice) {
+        anterior = grafo->cabeza;
+        while (anterior && anterior->siguiente != eliminar) {
             anterior = anterior->siguiente;
         }
-        if (anterior) {
-            NodoVertice *temp = anterior->siguiente;
-            anterior->siguiente = anterior->siguiente->siguiente;
-            grafo_liberar_aristas(temp);
-            free(temp);
+        if (anterior != NULL) {
+            anterior->siguiente = eliminar->siguiente;
         }
     }
-    
+
+    grafo_liberar_aristas(eliminar);
+    free(eliminar);
+    mapa_vertices_eliminar(&grafo->indice_vertices, vertice);
+
+    if (grafo->cantidad_vertices > 0U) {
+        grafo->cantidad_vertices--;
+    }
+
+    if (grafo->dirigido) {
+        size_t removidas = salientes + entrantes;
+        if (removidas > grafo->cantidad_aristas) {
+            grafo->cantidad_aristas = 0U;
+        } else {
+            grafo->cantidad_aristas -= removidas;
+        }
+    } else {
+        size_t removidas_und = entrantes;
+        if (salientes > entrantes) {
+            removidas_und += (salientes - entrantes) / 2U;
+        }
+        if (removidas_und > grafo->cantidad_aristas) {
+            grafo->cantidad_aristas = 0U;
+        } else {
+            grafo->cantidad_aristas -= removidas_und;
+        }
+    }
+
     return GRAFO_OK;
 }
 
@@ -440,8 +752,6 @@ GrafoEstado grafo_eliminar_vertice(Grafo *grafo, int vertice)
  * @param[in]     destino Vértice de destino.
  *
  * @return Estado de la operación.
- *
- * @note Complejidad temporal: O(V + E_v).
  */
 GrafoEstado grafo_eliminar_arista(Grafo *grafo, int origen, int destino)
 {
@@ -462,6 +772,10 @@ GrafoEstado grafo_eliminar_arista(Grafo *grafo, int origen, int destino)
             grafo_eliminar_arista_interna(nodo_destino, origen);
         }
     }
+
+    if (grafo->cantidad_aristas > 0U) {
+        grafo->cantidad_aristas--;
+    }
     
     return GRAFO_OK;
 }
@@ -478,7 +792,7 @@ GrafoEstado grafo_eliminar_arista(Grafo *grafo, int origen, int destino)
  *
  * @return true si el vértice existe; false en caso contrario.
  *
- * @note Complejidad temporal: O(V).
+ * @note Complejidad temporal: O(1).
  */
 bool grafo_existe_vertice(const Grafo *grafo, int vertice)
 {
@@ -543,15 +857,8 @@ GrafoEstado grafo_obtener_peso(const Grafo *grafo, int origen, int destino, int 
  */
 size_t grafo_orden(const Grafo *grafo)
 {
-    if (!grafo) return 0;
-    
-    size_t cantidad = 0;
-    NodoVertice *actual = grafo->cabeza;
-    while (actual) {
-        cantidad++;
-        actual = actual->siguiente;
-    }
-    return cantidad;
+    if (!grafo) return 0U;
+    return grafo->cantidad_vertices;
 }
 
 /**
@@ -561,29 +868,12 @@ size_t grafo_orden(const Grafo *grafo)
  *
  * @return Cantidad de aristas en el grafo. En grafos no dirigidos, cuenta cada arista una vez.
  *
- * @note Complejidad temporal: O(V + E).
+ * @note Complejidad temporal: O(1).
  */
 size_t grafo_tamano(const Grafo *grafo)
 {
-    if (!grafo) return 0;
-    
-    size_t cantidad = 0;
-    NodoVertice *actual = grafo->cabeza;
-    while (actual) {
-        NodoArista *arista = actual->aristas;
-        while (arista) {
-            cantidad++;
-            arista = arista->siguiente;
-        }
-        actual = actual->siguiente;
-    }
-    
-    /* En grafos no dirigidos, cada arista se cuenta dos veces */
-    if (!grafo->dirigido) {
-        cantidad /= 2;
-    }
-    
-    return cantidad;
+    if (!grafo) return 0U;
+    return grafo->cantidad_aristas;
 }
 
 /**
@@ -840,6 +1130,13 @@ GrafoEstado grafo_predecesores(const Grafo *grafo, int vertice, int **predecesor
 GrafoRecorrido grafo_bfs(const Grafo *grafo, int inicio)
 {
     GrafoRecorrido resultado = {NULL, 0, GRAFO_ERROR_NULO};
+    int *vertices = NULL;
+    size_t orden = 0;
+    int idx_inicio;
+    bool *visitado = NULL;
+    int *cola = NULL;
+    int frente = 0;
+    int atras = 0;
     
     if (!grafo) return resultado;
     
@@ -847,19 +1144,32 @@ GrafoRecorrido grafo_bfs(const Grafo *grafo, int inicio)
         resultado.estado = GRAFO_ERROR_NO_EXISTE;
         return resultado;
     }
-    
-    size_t orden = grafo_orden(grafo);
+
+    if (grafo_obtener_vertices(grafo, &vertices, &orden) != GRAFO_OK || vertices == NULL) {
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
+    }
+
     if (orden == 0) {
+        free(vertices);
         resultado.estado = GRAFO_OK;
         return resultado;
     }
-    
+
+    idx_inicio = grafo_indice_vertice(vertices, orden, inicio);
+    if (idx_inicio < 0) {
+        free(vertices);
+        resultado.estado = GRAFO_ERROR_NO_EXISTE;
+        return resultado;
+    }
+
     /* Arrays auxiliares */
-    bool *visitado = (bool *)calloc(5000, sizeof(bool));
-    int *cola = (int *)malloc(orden * sizeof(int));
+    visitado = (bool *)calloc(orden, sizeof(bool));
+    cola = (int *)malloc(orden * sizeof(int));
     resultado.vertices = (int *)malloc(orden * sizeof(int));
     
     if (!visitado || !cola || !resultado.vertices) {
+        free(vertices);
         free(visitado);
         free(cola);
         free(resultado.vertices);
@@ -869,27 +1179,29 @@ GrafoRecorrido grafo_bfs(const Grafo *grafo, int inicio)
     }
     
     /* BFS */
-    int frente = 0, atras = 0;
-    visitado[inicio] = true;
-    cola[atras++] = inicio;
+    visitado[idx_inicio] = true;
+    cola[atras++] = idx_inicio;
     
     while (frente < atras) {
-        int actual = cola[frente++];
-        resultado.vertices[resultado.cantidad++] = actual;
+        int actual_idx = cola[frente++];
+        int actual_id = vertices[actual_idx];
+        resultado.vertices[resultado.cantidad++] = actual_id;
         
         int *sucesores = NULL;
         size_t cant_sucesores = 0;
-        if (grafo_sucesores(grafo, actual, &sucesores, &cant_sucesores) == GRAFO_OK && sucesores) {
+        if (grafo_sucesores(grafo, actual_id, &sucesores, &cant_sucesores) == GRAFO_OK && sucesores) {
             for (size_t i = 0; i < cant_sucesores; i++) {
-                if (!visitado[sucesores[i]]) {
-                    visitado[sucesores[i]] = true;
-                    cola[atras++] = sucesores[i];
+                int idx_sucesor = grafo_indice_vertice(vertices, orden, sucesores[i]);
+                if (idx_sucesor >= 0 && !visitado[idx_sucesor]) {
+                    visitado[idx_sucesor] = true;
+                    cola[atras++] = idx_sucesor;
                 }
             }
             free(sucesores);
         }
     }
     
+    free(vertices);
     free(visitado);
     free(cola);
     resultado.estado = GRAFO_OK;
@@ -909,6 +1221,12 @@ GrafoRecorrido grafo_bfs(const Grafo *grafo, int inicio)
 GrafoRecorrido grafo_dfs(const Grafo *grafo, int inicio)
 {
     GrafoRecorrido resultado = {NULL, 0, GRAFO_ERROR_NULO};
+    int *vertices = NULL;
+    size_t orden = 0;
+    int idx_inicio;
+    bool *visitado = NULL;
+    int *pila = NULL;
+    int tope = 0;
     
     if (!grafo) return resultado;
     
@@ -916,19 +1234,32 @@ GrafoRecorrido grafo_dfs(const Grafo *grafo, int inicio)
         resultado.estado = GRAFO_ERROR_NO_EXISTE;
         return resultado;
     }
-    
-    size_t orden = grafo_orden(grafo);
+
+    if (grafo_obtener_vertices(grafo, &vertices, &orden) != GRAFO_OK || vertices == NULL) {
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
+    }
+
     if (orden == 0) {
+        free(vertices);
         resultado.estado = GRAFO_OK;
         return resultado;
     }
-    
+
+    idx_inicio = grafo_indice_vertice(vertices, orden, inicio);
+    if (idx_inicio < 0) {
+        free(vertices);
+        resultado.estado = GRAFO_ERROR_NO_EXISTE;
+        return resultado;
+    }
+
     /* Arrays auxiliares */
-    bool *visitado = (bool *)calloc(5000, sizeof(bool));
-    int *pila = (int *)malloc(orden * sizeof(int));
+    visitado = (bool *)calloc(orden, sizeof(bool));
+    pila = (int *)malloc(orden * sizeof(int));
     resultado.vertices = (int *)malloc(orden * sizeof(int));
     
     if (!visitado || !pila || !resultado.vertices) {
+        free(vertices);
         free(visitado);
         free(pila);
         free(resultado.vertices);
@@ -938,56 +1269,35 @@ GrafoRecorrido grafo_dfs(const Grafo *grafo, int inicio)
     }
     
     /* DFS iterativo */
-    int tope = 0;
-    visitado[inicio] = true;
-    pila[tope++] = inicio;
+    visitado[idx_inicio] = true;
+    pila[tope++] = idx_inicio;
     
     while (tope > 0) {
-        int actual = pila[--tope];
-        resultado.vertices[resultado.cantidad++] = actual;
+        int actual_idx = pila[--tope];
+        int actual_id = vertices[actual_idx];
+        resultado.vertices[resultado.cantidad++] = actual_id;
         
         int *sucesores = NULL;
         size_t cant_sucesores = 0;
-        if (grafo_sucesores(grafo, actual, &sucesores, &cant_sucesores) == GRAFO_OK && sucesores) {
+        if (grafo_sucesores(grafo, actual_id, &sucesores, &cant_sucesores) == GRAFO_OK && sucesores) {
             for (size_t i = 0; i < cant_sucesores; i++) {
-                if (!visitado[sucesores[i]]) {
-                    visitado[sucesores[i]] = true;
-                    pila[tope++] = sucesores[i];
+                int idx_sucesor = grafo_indice_vertice(vertices, orden, sucesores[i]);
+                if (idx_sucesor >= 0 && !visitado[idx_sucesor]) {
+                    visitado[idx_sucesor] = true;
+                    pila[tope++] = idx_sucesor;
                 }
             }
             free(sucesores);
         }
     }
     
+    free(vertices);
     free(visitado);
     free(pila);
     resultado.estado = GRAFO_OK;
     return resultado;
 }
 
-/**
- * @brief Función auxiliar para encontrar el índice de un vértice en un arreglo temporal.
- *
- * @param[in] vertices Arreglo de vértices.
- * @param[in] cantidad Tamaño del arreglo.
- * @param[in] id       Identificador buscado.
- *
- * @return El índice si existe, -1 en caso contrario.
- *
- * @note Complejidad temporal: O(N).
- */
-static int grafo_idx_vertice_id(const int *vertices, size_t cantidad, int id) {
-    size_t i;
-    if (vertices == NULL) {
-        return -1;
-    }
-    for (i = 0; i < cantidad; i++) {
-        if (vertices[i] == id) {
-            return (int)i;
-        }
-    }
-    return -1;
-}
 /**
  * @brief Calcula el camino mínimo entre dos vértices con Dijkstra.
  *
@@ -1004,6 +1314,8 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
 {
     GrafoCamino resultado = {NULL, 0, 0, false, GRAFO_ERROR_NULO};
     int *vertices = NULL;
+    VerticeIndice *mapa = NULL;
+    NodoVertice **nodos_por_indice = NULL;
     size_t n_vertices = 0;
     int *dist = NULL;
     int *predecesor = NULL;
@@ -1012,6 +1324,7 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
     int idx_origen;
     int idx_destino;
     size_t i;
+
     if (!grafo) return resultado;
     if (!grafo_existe_vertice(grafo, origen) || !grafo_existe_vertice(grafo, destino)) {
         resultado.estado = GRAFO_ERROR_NO_EXISTE;
@@ -1021,19 +1334,42 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
         resultado.estado = GRAFO_ERROR_MEMORIA;
         return resultado;
     }
-    idx_origen = grafo_idx_vertice_id(vertices, n_vertices, origen);
-    idx_destino = grafo_idx_vertice_id(vertices, n_vertices, destino);
+
+    mapa = grafo_crear_mapa_indices(vertices, n_vertices);
+    if (mapa == NULL) {
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        free(vertices);
+        return resultado;
+    }
+
+    idx_origen = grafo_buscar_indice_mapa(mapa, n_vertices, origen);
+    idx_destino = grafo_buscar_indice_mapa(mapa, n_vertices, destino);
     if (idx_origen < 0 || idx_destino < 0) {
         free(vertices);
+        free(mapa);
         resultado.estado = GRAFO_ERROR_NO_EXISTE;
         return resultado;
     }
+
+    nodos_por_indice = (NodoVertice **)malloc(n_vertices * sizeof(NodoVertice *));
+    if (nodos_por_indice == NULL) {
+        free(vertices);
+        free(mapa);
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
+    }
+    for (i = 0; i < n_vertices; i++) {
+        nodos_por_indice[i] = grafo_buscar_vertice(grafo, vertices[i]);
+    }
+
     dist = (int *)malloc(n_vertices * sizeof(int));
     predecesor = (int *)malloc(n_vertices * sizeof(int));
     visitado = (bool *)calloc(n_vertices, sizeof(bool));
     camino_aux = (int *)malloc(n_vertices * sizeof(int));
     if (dist == NULL || predecesor == NULL || visitado == NULL || camino_aux == NULL) {
         free(vertices);
+        free(mapa);
+        free(nodos_por_indice);
         free(dist);
         free(predecesor);
         free(visitado);
@@ -1041,15 +1377,18 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
         resultado.estado = GRAFO_ERROR_MEMORIA;
         return resultado;
     }
+
     for (i = 0; i < n_vertices; i++) {
         dist[i] = INT_MAX;
         predecesor[i] = -1;
     }
     dist[idx_origen] = 0;
+
     for (i = 0; i < n_vertices; i++) {
         int min_dist = INT_MAX;
         int u_idx = -1;
         size_t j;
+
         for (j = 0; j < n_vertices; j++) {
             if (!visitado[j] && dist[j] < min_dist) {
                 min_dist = dist[j];
@@ -1059,46 +1398,40 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
         if (u_idx < 0) {
             break;
         }
+
         visitado[u_idx] = true;
-        {
-            int u_id = vertices[u_idx];
-            int *sucesores = NULL;
-            size_t cant = 0;
-            if (grafo_sucesores(grafo, u_id, &sucesores, &cant) == GRAFO_OK && sucesores != NULL) {
-                for (j = 0; j < cant; j++) {
-                    int v_id = sucesores[j];
-                    int v_idx = grafo_idx_vertice_id(vertices, n_vertices, v_id);
-                    int peso = 0;
-                    if (v_idx < 0) {
-                        continue;
-                    }
-                    if (grafo_obtener_peso(grafo, u_id, v_id, &peso) != GRAFO_OK) {
-                        continue;
-                    }
-                    if (peso < 0) {
-                        free(vertices);
-                        free(dist);
-                        free(predecesor);
-                        free(visitado);
-                        free(camino_aux);
-                        free(sucesores);
-                        resultado.estado = GRAFO_ERROR_PESO_NEGATIVO;
-                        return resultado;
-                    }
-                    if (dist[u_idx] != INT_MAX) {
-                        long long candidato = (long long)dist[u_idx] + (long long)peso;
-                        if (candidato < (long long)dist[v_idx]) {
-                            dist[v_idx] = (int)candidato;
-                            predecesor[v_idx] = u_idx;
-                        }
+        if (dist[u_idx] != INT_MAX && nodos_por_indice[u_idx] != NULL) {
+            NodoArista *arista = nodos_por_indice[u_idx]->aristas;
+            while (arista != NULL) {
+                int v_idx = grafo_buscar_indice_mapa(mapa, n_vertices, arista->destino);
+                int peso = arista->peso;
+                if (peso < 0) {
+                    free(vertices);
+                    free(mapa);
+                    free(nodos_por_indice);
+                    free(dist);
+                    free(predecesor);
+                    free(visitado);
+                    free(camino_aux);
+                    resultado.estado = GRAFO_ERROR_PESO_NEGATIVO;
+                    return resultado;
+                }
+                if (v_idx >= 0) {
+                    long long candidato = (long long)dist[u_idx] + (long long)peso;
+                    if (candidato < (long long)dist[v_idx]) {
+                        dist[v_idx] = (int)candidato;
+                        predecesor[v_idx] = u_idx;
                     }
                 }
-                free(sucesores);
+                arista = arista->siguiente;
             }
         }
     }
+
     if (dist[idx_destino] == INT_MAX) {
         free(vertices);
+        free(mapa);
+        free(nodos_por_indice);
         free(dist);
         free(predecesor);
         free(visitado);
@@ -1107,15 +1440,18 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
         resultado.existe = false;
         return resultado;
     }
+
     {
         int tope = 0;
         int actual = idx_destino;
         while (actual != -1 && tope < (int)n_vertices) {
-            camino_aux[tope++] = vertices[actual];
+            camino_aux[tope++] = actual;
             actual = predecesor[actual];
         }
-        if (tope <= 0 || camino_aux[tope - 1] != origen) {
+        if (tope <= 0 || vertices[camino_aux[tope - 1]] != origen) {
             free(vertices);
+            free(mapa);
+            free(nodos_por_indice);
             free(dist);
             free(predecesor);
             free(visitado);
@@ -1130,6 +1466,8 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
             resultado.aristas = (GrafoArista *)malloc(resultado.cantidad * sizeof(GrafoArista));
             if (resultado.aristas == NULL) {
                 free(vertices);
+                free(mapa);
+                free(nodos_por_indice);
                 free(dist);
                 free(predecesor);
                 free(visitado);
@@ -1138,20 +1476,25 @@ GrafoCamino grafo_dijkstra(const Grafo *grafo, int origen, int destino)
                 return resultado;
             }
             for (k = tope - 1; k > 0; k--) {
-                int u = camino_aux[k];
-                int v = camino_aux[k - 1];
+                int u_idx = camino_aux[k];
+                int v_idx = camino_aux[k - 1];
+                int u = vertices[u_idx];
+                int v = vertices[v_idx];
                 int peso = 0;
-                grafo_obtener_peso(grafo, u, v, &peso);
+                grafo_peso_desde_nodo(nodos_por_indice[u_idx], v, &peso);
                 resultado.aristas[tope - 1 - k].origen = u;
                 resultado.aristas[tope - 1 - k].destino = v;
                 resultado.aristas[tope - 1 - k].peso = peso;
             }
         }
     }
+
     resultado.costo_total = dist[idx_destino];
     resultado.existe = true;
     resultado.estado = GRAFO_OK;
     free(vertices);
+    free(mapa);
+    free(nodos_por_indice);
     free(dist);
     free(predecesor);
     free(visitado);
@@ -1174,6 +1517,8 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
 {
     GrafoCamino resultado = {NULL, 0, 0, false, GRAFO_ERROR_NULO};
     int *vertices = NULL;
+    VerticeIndice *mapa = NULL;
+    NodoVertice **nodos_por_indice = NULL;
     size_t n_vertices = 0;
     int *dist = NULL;
     int *predecesor = NULL;
@@ -1190,18 +1535,41 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
         resultado.estado = GRAFO_ERROR_MEMORIA;
         return resultado;
     }
-    idx_origen = grafo_idx_vertice_id(vertices, n_vertices, origen);
-    idx_destino = grafo_idx_vertice_id(vertices, n_vertices, destino);
+
+    mapa = grafo_crear_mapa_indices(vertices, n_vertices);
+    if (mapa == NULL) {
+        free(vertices);
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
+    }
+
+    idx_origen = grafo_buscar_indice_mapa(mapa, n_vertices, origen);
+    idx_destino = grafo_buscar_indice_mapa(mapa, n_vertices, destino);
     if (idx_origen < 0 || idx_destino < 0) {
         free(vertices);
+        free(mapa);
         resultado.estado = GRAFO_ERROR_NO_EXISTE;
         return resultado;
     }
+
+    nodos_por_indice = (NodoVertice **)malloc(n_vertices * sizeof(NodoVertice *));
+    if (nodos_por_indice == NULL) {
+        free(vertices);
+        free(mapa);
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
+    }
+    for (i = 0; i < n_vertices; i++) {
+        nodos_por_indice[i] = grafo_buscar_vertice(grafo, vertices[i]);
+    }
+
     dist = (int *)malloc(n_vertices * sizeof(int));
     predecesor = (int *)malloc(n_vertices * sizeof(int));
     camino_aux = (int *)malloc(n_vertices * sizeof(int));
     if (dist == NULL || predecesor == NULL || camino_aux == NULL) {
         free(vertices);
+        free(mapa);
+        free(nodos_por_indice);
         free(dist);
         free(predecesor);
         free(camino_aux);
@@ -1215,30 +1583,24 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
     dist[idx_origen] = 0;
     for (i = 1; i < n_vertices; i++) {
         bool hubo_cambio = false;
-        size_t j;
-        for (j = 0; j < n_vertices; j++) {
-            int u_id = vertices[j];
-            int *sucesores = NULL;
-            size_t cant = 0;
-            if (grafo_sucesores(grafo, u_id, &sucesores, &cant) == GRAFO_OK && sucesores != NULL) {
-                size_t k;
-                for (k = 0; k < cant; k++) {
-                    int v_id = sucesores[k];
-                    int v_idx = grafo_idx_vertice_id(vertices, n_vertices, v_id);
-                    int peso = 0;
-                    if (v_idx < 0 || grafo_obtener_peso(grafo, u_id, v_id, &peso) != GRAFO_OK) {
-                        continue;
-                    }
-                    if (dist[j] != INT_MAX) {
-                        long long candidato = (long long)dist[j] + (long long)peso;
-                        if (candidato < (long long)dist[v_idx]) {
-                            dist[v_idx] = (int)candidato;
-                            predecesor[v_idx] = (int)j;
-                            hubo_cambio = true;
-                        }
+        size_t u_idx;
+        for (u_idx = 0; u_idx < n_vertices; u_idx++) {
+            NodoArista *arista;
+            if (dist[u_idx] == INT_MAX || nodos_por_indice[u_idx] == NULL) {
+                continue;
+            }
+            arista = nodos_por_indice[u_idx]->aristas;
+            while (arista != NULL) {
+                int v_idx = grafo_buscar_indice_mapa(mapa, n_vertices, arista->destino);
+                if (v_idx >= 0) {
+                    long long candidato = (long long)dist[u_idx] + (long long)arista->peso;
+                    if (candidato < (long long)dist[v_idx]) {
+                        dist[v_idx] = (int)candidato;
+                        predecesor[v_idx] = (int)u_idx;
+                        hubo_cambio = true;
                     }
                 }
-                free(sucesores);
+                arista = arista->siguiente;
             }
         }
         if (!hubo_cambio) {
@@ -1246,36 +1608,33 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
         }
     }
     for (i = 0; i < n_vertices; i++) {
-        int u_id = vertices[i];
-        int *sucesores = NULL;
-        size_t cant = 0;
-        if (grafo_sucesores(grafo, u_id, &sucesores, &cant) == GRAFO_OK && sucesores != NULL) {
-            size_t k;
-            for (k = 0; k < cant; k++) {
-                int v_id = sucesores[k];
-                int v_idx = grafo_idx_vertice_id(vertices, n_vertices, v_id);
-                int peso = 0;
-                if (v_idx < 0 || grafo_obtener_peso(grafo, u_id, v_id, &peso) != GRAFO_OK) {
-                    continue;
-                }
-                if (dist[i] != INT_MAX) {
-                    long long candidato = (long long)dist[i] + (long long)peso;
-                    if (candidato < (long long)dist[v_idx]) {
-                        free(vertices);
-                        free(dist);
-                        free(predecesor);
-                        free(camino_aux);
-                        free(sucesores);
-                        resultado.estado = GRAFO_ERROR_CICLO_NEGATIVO;
-                        return resultado;
-                    }
+        NodoArista *arista;
+        if (dist[i] == INT_MAX || nodos_por_indice[i] == NULL) {
+            continue;
+        }
+        arista = nodos_por_indice[i]->aristas;
+        while (arista != NULL) {
+            int v_idx = grafo_buscar_indice_mapa(mapa, n_vertices, arista->destino);
+            if (v_idx >= 0) {
+                long long candidato = (long long)dist[i] + (long long)arista->peso;
+                if (candidato < (long long)dist[v_idx]) {
+                    free(vertices);
+                    free(mapa);
+                    free(nodos_por_indice);
+                    free(dist);
+                    free(predecesor);
+                    free(camino_aux);
+                    resultado.estado = GRAFO_ERROR_CICLO_NEGATIVO;
+                    return resultado;
                 }
             }
-            free(sucesores);
+            arista = arista->siguiente;
         }
     }
     if (dist[idx_destino] == INT_MAX) {
         free(vertices);
+        free(mapa);
+        free(nodos_por_indice);
         free(dist);
         free(predecesor);
         free(camino_aux);
@@ -1287,11 +1646,13 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
         int tope = 0;
         int actual = idx_destino;
         while (actual != -1 && tope < (int)n_vertices) {
-            camino_aux[tope++] = vertices[actual];
+            camino_aux[tope++] = actual;
             actual = predecesor[actual];
         }
-        if (tope <= 0 || camino_aux[tope - 1] != origen) {
+        if (tope <= 0 || vertices[camino_aux[tope - 1]] != origen) {
             free(vertices);
+            free(mapa);
+            free(nodos_por_indice);
             free(dist);
             free(predecesor);
             free(camino_aux);
@@ -1305,6 +1666,8 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
             resultado.aristas = (GrafoArista *)malloc(resultado.cantidad * sizeof(GrafoArista));
             if (resultado.aristas == NULL) {
                 free(vertices);
+                free(mapa);
+                free(nodos_por_indice);
                 free(dist);
                 free(predecesor);
                 free(camino_aux);
@@ -1312,10 +1675,12 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
                 return resultado;
             }
             for (k = tope - 1; k > 0; k--) {
-                int u = camino_aux[k];
-                int v = camino_aux[k - 1];
+                int u_idx = camino_aux[k];
+                int v_idx = camino_aux[k - 1];
+                int u = vertices[u_idx];
+                int v = vertices[v_idx];
                 int peso = 0;
-                grafo_obtener_peso(grafo, u, v, &peso);
+                grafo_peso_desde_nodo(nodos_por_indice[u_idx], v, &peso);
                 resultado.aristas[tope - 1 - k].origen = u;
                 resultado.aristas[tope - 1 - k].destino = v;
                 resultado.aristas[tope - 1 - k].peso = peso;
@@ -1326,6 +1691,8 @@ GrafoCamino grafo_bellman_ford(const Grafo *grafo, int origen, int destino)
     resultado.existe = true;
     resultado.estado = GRAFO_OK;
     free(vertices);
+    free(mapa);
+    free(nodos_por_indice);
     free(dist);
     free(predecesor);
     free(camino_aux);
@@ -1346,6 +1713,8 @@ GrafoCamino grafo_prim(const Grafo *grafo, int inicio)
 {
     GrafoCamino resultado = {NULL, 0, 0, false, GRAFO_ERROR_NULO};
     int *vertices = NULL;
+    VerticeIndice *mapa = NULL;
+    NodoVertice **nodos_por_indice = NULL;
     size_t n = 0;
     int idx_inicio;
     bool *en_mst = NULL;
@@ -1378,11 +1747,30 @@ GrafoCamino grafo_prim(const Grafo *grafo, int inicio)
         return resultado;
     }
 
-    idx_inicio = grafo_indice_vertice(vertices, n, inicio);
+    mapa = grafo_crear_mapa_indices(vertices, n);
+    if (mapa == NULL) {
+        free(vertices);
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
+    }
+
+    idx_inicio = grafo_buscar_indice_mapa(mapa, n, inicio);
     if (idx_inicio < 0) {
         free(vertices);
+        free(mapa);
         resultado.estado = GRAFO_ERROR_NO_EXISTE;
         return resultado;
+    }
+
+    nodos_por_indice = (NodoVertice **)malloc(n * sizeof(NodoVertice *));
+    if (nodos_por_indice == NULL) {
+        free(vertices);
+        free(mapa);
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
+    }
+    for (i = 0; i < n; i++) {
+        nodos_por_indice[i] = grafo_buscar_vertice(grafo, vertices[i]);
     }
 
     en_mst = (bool *)calloc(n, sizeof(bool));
@@ -1390,6 +1778,8 @@ GrafoCamino grafo_prim(const Grafo *grafo, int inicio)
     padre = (int *)malloc(n * sizeof(int));
     if (en_mst == NULL || clave == NULL || padre == NULL) {
         free(vertices);
+        free(mapa);
+        free(nodos_por_indice);
         free(en_mst);
         free(clave);
         free(padre);
@@ -1406,9 +1796,6 @@ GrafoCamino grafo_prim(const Grafo *grafo, int inicio)
     for (i = 0; i < n; i++) {
         int min_clave = INT_MAX;
         int u_idx = -1;
-        int u_id;
-        int *sucesores = NULL;
-        size_t cant = 0;
         size_t j;
 
         for (j = 0; j < n; j++) {
@@ -1420,24 +1807,16 @@ GrafoCamino grafo_prim(const Grafo *grafo, int inicio)
         if (u_idx < 0 || min_clave == INT_MAX) break;
 
         en_mst[u_idx] = true;
-        u_id = vertices[u_idx];
-
-        if (grafo_sucesores(grafo, u_id, &sucesores, &cant) == GRAFO_OK && sucesores) {
-            for (j = 0; j < cant; j++) {
-                int v_id = sucesores[j];
-                int v_idx = grafo_indice_vertice(vertices, n, v_id);
-                int peso = 0;
-                if (v_idx < 0) {
-                    continue;
-                }
-                grafo_obtener_peso(grafo, u_id, v_id, &peso);
-
-                if (!en_mst[v_idx] && peso < clave[v_idx]) {
-                    clave[v_idx] = peso;
+        if (nodos_por_indice[u_idx] != NULL) {
+            NodoArista *arista = nodos_por_indice[u_idx]->aristas;
+            while (arista != NULL) {
+                int v_idx = grafo_buscar_indice_mapa(mapa, n, arista->destino);
+                if (v_idx >= 0 && !en_mst[v_idx] && arista->peso < clave[v_idx]) {
+                    clave[v_idx] = arista->peso;
                     padre[v_idx] = u_idx;
                 }
+                arista = arista->siguiente;
             }
-            free(sucesores);
         }
     }
 
@@ -1450,6 +1829,8 @@ GrafoCamino grafo_prim(const Grafo *grafo, int inicio)
     resultado.aristas = (GrafoArista *)malloc(resultado.cantidad * sizeof(GrafoArista));
     if (!resultado.aristas && resultado.cantidad > 0) {
         free(vertices);
+        free(mapa);
+        free(nodos_por_indice);
         free(en_mst);
         free(clave);
         free(padre);
@@ -1468,6 +1849,8 @@ GrafoCamino grafo_prim(const Grafo *grafo, int inicio)
     }
 
     free(vertices);
+    free(mapa);
+    free(nodos_por_indice);
     free(en_mst);
     free(clave);
     free(padre);
@@ -1490,16 +1873,20 @@ GrafoCamino grafo_kruskal(const Grafo *grafo)
 {
     GrafoCamino resultado = {NULL, 0, 0, false, GRAFO_ERROR_NULO};
     int *vertices = NULL;
+    VerticeIndice *mapa = NULL;
     int *padre_uf = NULL;
     int *rango_uf = NULL;
-    
+    GrafoArista *aristas = NULL;
+    size_t n;
+    size_t m = 0;
+
     if (!grafo) return resultado;
     if (grafo->dirigido) {
         resultado.estado = GRAFO_ERROR_YA_EXISTE;
         return resultado;
     }
-    
-    size_t n = grafo_orden(grafo);
+
+    n = grafo_orden(grafo);
     if (n == 0) {
         resultado.estado = GRAFO_OK;
         return resultado;
@@ -1509,76 +1896,80 @@ GrafoCamino grafo_kruskal(const Grafo *grafo)
         resultado.estado = GRAFO_ERROR_MEMORIA;
         return resultado;
     }
-    
-    /* Obtener aristas */
-    GrafoArista *aristas = NULL;
-    size_t m = 0;
-    if (grafo_obtener_aristas(grafo, &aristas, &m) != GRAFO_OK) {
+
+    mapa = grafo_crear_mapa_indices(vertices, n);
+    if (mapa == NULL) {
         free(vertices);
         resultado.estado = GRAFO_ERROR_MEMORIA;
         return resultado;
     }
-    
-    /* Ordenar aristas por peso (burbuja simple para grafos pequeÃ±os) */
-    for (size_t i = 0; i < m; i++) {
-        for (size_t j = i + 1; j < m; j++) {
-            if (aristas[j].peso < aristas[i].peso) {
-                GrafoArista temp = aristas[i];
-                aristas[i] = aristas[j];
-                aristas[j] = temp;
-            }
-        }
+
+    if (grafo_obtener_aristas(grafo, &aristas, &m) != GRAFO_OK) {
+        free(vertices);
+        free(mapa);
+        resultado.estado = GRAFO_ERROR_MEMORIA;
+        return resultado;
     }
-    
-    /* Union-Find */
+
+    if (m > 1) {
+        qsort(aristas, m, sizeof(GrafoArista), comparar_arista_peso);
+    }
+
     padre_uf = (int *)malloc(n * sizeof(int));
     rango_uf = (int *)calloc(n, sizeof(int));
     if (padre_uf == NULL || rango_uf == NULL) {
         free(vertices);
+        free(mapa);
         free(aristas);
         free(padre_uf);
         free(rango_uf);
         resultado.estado = GRAFO_ERROR_MEMORIA;
         return resultado;
     }
-    for (size_t i = 0; i < n; i++) padre_uf[i] = (int)i;
-    
+
+    for (size_t i = 0; i < n; i++) {
+        padre_uf[i] = (int)i;
+    }
+
     resultado.aristas = (GrafoArista *)malloc(n * sizeof(GrafoArista));
     if (!resultado.aristas && n > 0) {
         free(vertices);
+        free(mapa);
         free(aristas);
         free(padre_uf);
         free(rango_uf);
         resultado.estado = GRAFO_ERROR_MEMORIA;
         return resultado;
     }
-    
-    int costo = 0;
-    for (size_t i = 0; i < m && resultado.cantidad < n - 1; i++) {
-        int u_idx = grafo_indice_vertice(vertices, n, aristas[i].origen);
-        int v_idx = grafo_indice_vertice(vertices, n, aristas[i].destino);
-        if (u_idx < 0 || v_idx < 0) {
-            continue;
-        }
 
-        if (uf_find(padre_uf, u_idx) != uf_find(padre_uf, v_idx)) {
-            uf_union(padre_uf, rango_uf, u_idx, v_idx);
-            resultado.aristas[resultado.cantidad] = aristas[i];
-            costo += aristas[i].peso;
-            resultado.cantidad++;
+    {
+        int costo = 0;
+        for (size_t i = 0; i < m && resultado.cantidad < n - 1; i++) {
+            int u_idx = grafo_buscar_indice_mapa(mapa, n, aristas[i].origen);
+            int v_idx = grafo_buscar_indice_mapa(mapa, n, aristas[i].destino);
+            if (u_idx < 0 || v_idx < 0) {
+                continue;
+            }
+
+            if (uf_find(padre_uf, u_idx) != uf_find(padre_uf, v_idx)) {
+                uf_union(padre_uf, rango_uf, u_idx, v_idx);
+                resultado.aristas[resultado.cantidad] = aristas[i];
+                costo += aristas[i].peso;
+                resultado.cantidad++;
+            }
         }
+        resultado.costo_total = costo;
     }
-    
+
     free(vertices);
+    free(mapa);
     free(aristas);
     free(padre_uf);
     free(rango_uf);
-    resultado.costo_total = costo;
     resultado.existe = (resultado.cantidad == n - 1);
     resultado.estado = GRAFO_OK;
     return resultado;
 }
-
 /* ============================================================================
  * LiberaciÃ³n de resultados
  * ============================================================================ */
@@ -1653,4 +2044,3 @@ const char *grafo_estado_cadena(GrafoEstado estado)
             return "GRAFO_ERROR_DESCONOCIDO";
     }
 }
-

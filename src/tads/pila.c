@@ -8,6 +8,16 @@ struct nodo {
     struct nodo *sgte;
 };
 
+static Nodo *pila_crear_nodo(int valor) {
+    Nodo *nuevo = (Nodo *)malloc(sizeof(Nodo));
+    if (nuevo == NULL) {
+        return NULL;
+    }
+    nuevo->nro = valor;
+    nuevo->sgte = NULL;
+    return nuevo;
+}
+
 /**
  * @brief Inicializa una Pila poniéndola en estado vacío.
  *
@@ -25,6 +35,7 @@ void pila_inicializar(Pila *pila) {
         return;
     }
     pila->tope = NULL;
+    pila->cantidad = 0;
 }
 
 /**
@@ -51,14 +62,14 @@ bool pila_push(Pila *pila, int valor) {
         return false;
     }
 
-    aux = (Nodo *)malloc(sizeof(Nodo));
+    aux = pila_crear_nodo(valor);
     if (aux == NULL) {
         return false;
     }
 
-    aux->nro = valor;
     aux->sgte = pila->tope;
     pila->tope = aux;
+    pila->cantidad++;
     return true;
 }
 
@@ -90,6 +101,9 @@ bool pila_pop(Pila *pila, int *valor) {
     *valor = aux->nro;
     pila->tope = aux->sgte;
     free(aux);
+    if (pila->cantidad > 0) {
+        pila->cantidad--;
+    }
     return true;
 }
 
@@ -118,35 +132,24 @@ void pila_destruir(Pila *pila) {
         pila->tope = aux->sgte;
         free(aux);
     }
+    pila->cantidad = 0;
 }
 
 /**
  * @brief Cuenta el número de elementos presentes en la pila.
- *
- * @details
- * Recorre la lista enlazada desde @c tope hasta el último nodo,
- * incrementando un contador en cada paso.
  *
  * @param[in] pila Puntero constante a la Pila a consultar.
  *
  * @return Número de nodos en la pila (>= 0).
  *         Retorna 0 si @p pila es NULL.
  *
- * @note Complejidad temporal: O(n), donde n es el número de elementos.
+ * @note Complejidad temporal: O(1).
  */
 int pila_contar(const Pila *pila) {
-    int cantidad = 0;
-    Nodo *actual;
     if (pila == NULL) {
         return 0;
     }
-
-    actual = pila->tope;
-    while (actual != NULL) {
-        cantidad++;
-        actual = actual->sgte;
-    }
-    return cantidad;
+    return pila->cantidad;
 }
 
 /**
@@ -160,7 +163,7 @@ int pila_contar(const Pila *pila) {
  * @note Complejidad temporal: O(1).
  */
 bool pila_vacia(const Pila *pila) {
-    return pila == NULL || pila->tope == NULL;
+    return pila == NULL || pila->cantidad == 0;
 }
 
 /**

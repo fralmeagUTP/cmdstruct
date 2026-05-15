@@ -1,32 +1,75 @@
-# Software Design Document (SDD) - Consola Estructuras C
+# Software Design Document (SDD)
 
-## 1. Introducción
-Este documento detalla el diseño de software para el proyecto de "Demostrador de Estructuras de Datos".
-Recientemente, se agregó un nuevo módulo llamado "Árboles", permitiendo la interacción con Árboles Binarios de Búsqueda (ABB), AVL y Rojo-Negro.
+## 1. Objetivo
 
-## 2. Arquitectura de Módulos
-El proyecto sigue una arquitectura Clean-like adaptada a consola:
-- **Capa `app`**: Inicializa la aplicación.
-- **Capa `ui`**: Gestiona menús interactivos y salidas en pantalla. (Ej. `menu_principal.c`, `menu_arboles.c`).
-- **Capa `controllers`**: Media entre la UI y los TAD. Mantiene la instancia del TAD y orquesta sus operaciones de acuerdo con las acciones del usuario.
-- **Capa `tads`**: Define las estructuras de datos (Pilas, Colas, Grafos, Árboles). No tiene dependencias externas más allá de la librería estándar de C.
+Definir la arquitectura, modulos, responsabilidades y criterios tecnicos del proyecto "Demostrador de Estructuras de Datos en C".
 
-## 3. Nuevos Módulos Integrados
-### Módulo de Árboles
-El nuevo módulo de árboles se compone de tres sub-controladores:
-- `controlador_abb`: Inyecta comandos al TAD `Abb`.
-- `controlador_avl`: Inyecta comandos al TAD `Avl`.
-- `controlador_rojo_negro`: Inyecta comandos al TAD `RojoNegro`.
-- `controlador_monticulo_binario`: Controla la inicialización e interacción con el TAD `MonticuloBinario`.
+## 2. Alcance funcional
 
-Cada controlador tiene su ciclo de vida aislado, que se inicializa al seleccionarlo en el menú de árboles y se destruye al volver atrás. No se realiza ninguna lógica de balanceo ni reestructuración de árboles en la capa del controlador; esta responsabilidad descansa exclusivamente en la capa de TAD, respetando estrictamente sus APIs públicas.
+El sistema expone una app de consola para operar TAD en tres dominios:
 
-### Módulo de Tablas Hash
-Implementado con resolución de colisiones por encadenamiento separado, expone una API estricta bajo `tabla_hash.h` y es controlado mediante `controlador_tabla_hash.c`, logrando independizar la lógica de dispersión de la presentación en consola.
+- Estructuras secuenciales
+- Estructuras jerarquicas
+- Grafos
 
-### Módulo de Montículo Binario
-Ubicado lógicamente en la rama de árboles pero implementado internamente sobre arreglos dinámicos. Expone operaciones de Min-Heap y Max-Heap con inserción, extracción y validación matemática de árbol completo (heapify).
+## 3. Arquitectura
 
-## 4. Limitaciones Conocidas
-- Algunas funciones textuales (como "Mostrar árbol o representación textual") utilizan iteraciones simples (`recorrer_niveles` o similar), dado que la API pública no cuenta con una función específica para "imprimir" nodos gráficos.
-- En caso de un TAD sin la implementación de eliminación u otra operación compleja, el controlador indicará "Operación no disponible".
+Arquitectura por capas:
+
+- `app`: inicializacion y ciclo principal.
+- `ui`: menus y presentacion.
+- `controllers`: coordinacion de casos de uso.
+- `tads`: logica de datos y algoritmos.
+- `utils`: utilidades transversales.
+
+Dependencias:
+
+- Flujo descendente `app -> ui -> controllers -> tads`.
+- `tads` se mantiene desacoplado de UI/controladores.
+
+## 4. Modulos de TAD
+
+### 4.1 Secuenciales
+
+- lista
+- lista_circular
+- pila
+- cola
+- cola_prioridad
+- sublista
+- tabla_hash
+
+### 4.2 Jerarquicos
+
+- abb
+- avl
+- rojo_negro
+- monticulo_binario
+
+### 4.3 Grafos
+
+- grafo dirigido/no dirigido
+- recorridos, caminos minimos y MST
+
+## 5. Pruebas
+
+Estrategia:
+
+- Pruebas unitarias por TAD en `tests/unit`.
+- Runner de integracion en `tests/integration`.
+
+Estado actual:
+
+- Cobertura de pruebas en todos los TAD de la app.
+
+## 6. Documentacion tecnica
+
+- Documentacion API publica con Doxygen desde `include/tads/*.h`.
+- Se evita duplicar documentacion API en implementaciones `src/tads/*.c`.
+- Los comentarios en `.c` se reservan para detalles internos.
+
+## 7. Criterios de calidad
+
+- Compilacion con `-Wall -Wextra`.
+- Manejo defensivo de punteros nulos.
+- Invariantes internas en estructuras con contadores (`cantidad`, `tamano`) cuando aplica.

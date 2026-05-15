@@ -1,4 +1,4 @@
-#include "controllers/controlador_rojo_negro.h"
+﻿#include "controllers/controlador_rojo_negro.h"
 #include "tads/rojo_negro.h"
 #include "ui/salida_consola.h"
 #include "utils/entrada.h"
@@ -8,14 +8,10 @@
 
 static void visitar_imprimir_rn(int valor, int nivel, int es_rojo, void *contexto) {
     (void)contexto;
-    (void)nivel; // No lo imprimimos en recorridos básicos para no saturar
+    (void)nivel; // No lo imprimimos en recorridos bÃ¡sicos para no saturar
     printf("%d[%s] ", valor, es_rojo ? "R" : "N");
 }
 
-static void visitar_imprimir_niveles(int valor, int nivel, int es_rojo, void *contexto) {
-    (void)contexto;
-    printf("Nivel %d: %d[%s]\n", nivel, valor, es_rojo ? "Rojo" : "Negro");
-}
 
 void controlador_rojo_negro_iniciar(void) {
     RojoNegro *arbol = rn_crear();
@@ -152,3 +148,4 @@ void controlador_rojo_negro_iniciar(void) {
 
     rn_destruir(arbol);
 }
+

@@ -1,6 +1,9 @@
 #include "monticulo_binario.h"
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+static const int MONTICULO_CAPACIDAD_POR_DEFECTO = 10;
 
 /**
  * @brief Intercambia dos valores enteros en memoria.
@@ -34,6 +37,46 @@ static bool comparar(TipoMonticulo tipo, int a, int b) {
     } else {
         return a > b;
     }
+}
+
+/**
+ * @brief Asegura que el monticulo tenga al menos la capacidad solicitada.
+ *
+ * @param[in,out] m                  Puntero al monticulo.
+ * @param[in]     capacidad_objetivo Capacidad minima requerida.
+ *
+ * @return @c true si hay capacidad suficiente tras la llamada.
+ *         @c false si falla la reserva o los parametros son invalidos.
+ */
+static bool asegurar_capacidad(MonticuloBinario *m, int capacidad_objetivo) {
+    int nueva_capacidad;
+    int *nuevos_datos;
+
+    if (m == NULL || capacidad_objetivo <= 0) {
+        return false;
+    }
+
+    if (m->capacidad >= capacidad_objetivo && m->datos != NULL) {
+        return true;
+    }
+
+    nueva_capacidad = (m->capacidad > 0) ? m->capacidad : MONTICULO_CAPACIDAD_POR_DEFECTO;
+    while (nueva_capacidad < capacidad_objetivo) {
+        if (nueva_capacidad > INT_MAX / 2) {
+            nueva_capacidad = capacidad_objetivo;
+            break;
+        }
+        nueva_capacidad *= 2;
+    }
+
+    nuevos_datos = (int *)realloc(m->datos, sizeof(int) * (size_t)nueva_capacidad);
+    if (nuevos_datos == NULL) {
+        return false;
+    }
+
+    m->datos = nuevos_datos;
+    m->capacidad = nueva_capacidad;
+    return true;
 }
 
 /**
@@ -103,13 +146,16 @@ static void heapify_down(MonticuloBinario *m, int indice) {
  * @note Complejidad temporal: O(1).
  */
 void monticulo_inicializar(MonticuloBinario *m, TipoMonticulo tipo, int capacidad_inicial) {
+    int capacidad_objetivo;
+
     if (m == NULL) return;
     m->tipo = tipo;
     m->cantidad = 0;
-    if (capacidad_inicial <= 0) capacidad_inicial = 10;
-    m->capacidad = capacidad_inicial;
-    m->datos = (int *)malloc(sizeof(int) * m->capacidad);
-    if (!m->datos) {
+    m->capacidad = 0;
+    m->datos = NULL;
+
+    capacidad_objetivo = (capacidad_inicial > 0) ? capacidad_inicial : MONTICULO_CAPACIDAD_POR_DEFECTO;
+    if (!asegurar_capacidad(m, capacidad_objetivo)) {
         m->capacidad = 0;
     }
 }
@@ -129,14 +175,10 @@ void monticulo_inicializar(MonticuloBinario *m, TipoMonticulo tipo, int capacida
  * @note Complejidad temporal: O(log N) promedio, O(N) si requiere redimensionar.
  */
 bool monticulo_insertar(MonticuloBinario *m, int valor) {
-    if (m == NULL || m->datos == NULL) return false;
+    if (m == NULL) return false;
 
-    if (m->cantidad == m->capacidad) {
-        int nueva_capacidad = m->capacidad * 2;
-        int *nuevos_datos = (int *)realloc(m->datos, sizeof(int) * nueva_capacidad);
-        if (!nuevos_datos) return false;
-        m->datos = nuevos_datos;
-        m->capacidad = nueva_capacidad;
+    if (!asegurar_capacidad(m, m->cantidad + 1)) {
+        return false;
     }
 
     m->datos[m->cantidad] = valor;
@@ -291,13 +333,10 @@ bool monticulo_construir(MonticuloBinario *m, const int *valores, int cantidad) 
     if (m == NULL || valores == NULL || cantidad <= 0) return false;
     
     monticulo_destruir(m); // Asegurarse de liberar previo si habia
-    
-    m->capacidad = cantidad * 2;
+
     m->cantidad = cantidad;
-    m->datos = (int *)malloc(sizeof(int) * m->capacidad);
-    
-    if (!m->datos) {
-        m->capacidad = 0;
+
+    if (!asegurar_capacidad(m, cantidad)) {
         m->cantidad = 0;
         return false;
     }

@@ -8,6 +8,16 @@ struct nodo {
     struct nodo *sgte;
 };
 
+static Nodo *cola_crear_nodo(int valor) {
+    Nodo *nuevo = (Nodo *)malloc(sizeof(Nodo));
+    if (nuevo == NULL) {
+        return NULL;
+    }
+    nuevo->nro = valor;
+    nuevo->sgte = NULL;
+    return nuevo;
+}
+
 /**
  * @brief Inicializa una cola poniéndola en estado vacío.
  *
@@ -23,6 +33,7 @@ void cola_inicializar(Cola *cola) {
     }
     cola->delante = NULL;
     cola->atras = NULL;
+    cola->cantidad = 0;
 }
 
 /**
@@ -42,13 +53,10 @@ bool cola_encolar(Cola *cola, int valor) {
         return false;
     }
 
-    aux = (Nodo *)malloc(sizeof(Nodo));
+    aux = cola_crear_nodo(valor);
     if (aux == NULL) {
         return false;
     }
-
-    aux->nro = valor;
-    aux->sgte = NULL;
 
     if (cola->delante == NULL) {
         cola->delante = aux;
@@ -57,6 +65,7 @@ bool cola_encolar(Cola *cola, int valor) {
     }
 
     cola->atras = aux;
+    cola->cantidad++;
     return true;
 }
 
@@ -85,6 +94,9 @@ bool cola_desencolar(Cola *cola, int *valor) {
     if (cola->delante == NULL) {
         cola->atras = NULL;
     }
+    if (cola->cantidad > 0) {
+        cola->cantidad--;
+    }
 
     return true;
 }
@@ -111,6 +123,7 @@ void cola_vaciar(Cola *cola) {
     }
 
     cola->atras = NULL;
+    cola->cantidad = 0;
 }
 
 /**
@@ -121,30 +134,22 @@ void cola_vaciar(Cola *cola) {
  * @return @c false si contiene al menos un elemento.
  */
 bool cola_vacia(const Cola *cola) {
-    return cola == NULL || cola->delante == NULL;
+    return cola == NULL || cola->cantidad == 0;
 }
 
 /**
  * @brief Cuenta el número de elementos en la cola.
  *
- * Recorre todos los nodos desde el frente hasta el final.
- *
  * @param cola Puntero constante a la Cola.
  * @return Número de nodos presentes, o 0 si @p cola es NULL.
+ *
+ * @note Complejidad temporal: O(1).
  */
 int cola_contar(const Cola *cola) {
-    int cantidad = 0;
-    Nodo *actual;
     if (cola == NULL) {
         return 0;
     }
-
-    actual = cola->delante;
-    while (actual != NULL) {
-        cantidad++;
-        actual = actual->sgte;
-    }
-    return cantidad;
+    return cola->cantidad;
 }
 
 /**

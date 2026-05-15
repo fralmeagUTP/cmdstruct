@@ -41,6 +41,7 @@ void lcir_inicializar(ListaCircular *lista) {
     }
     lista->cabeza = NULL;
     lista->cola = NULL;
+    lista->cantidad = 0;
 }
 
 /**
@@ -70,12 +71,14 @@ bool lcir_insertar_inicio(ListaCircular *lista, int valor) {
         nuevo->sgte = nuevo;
         lista->cabeza = nuevo;
         lista->cola = nuevo;
+        lista->cantidad = 1;
         return true;
     }
 
     nuevo->sgte = lista->cabeza;
     lista->cola->sgte = nuevo;
     lista->cabeza = nuevo;
+    lista->cantidad++;
     return true;
 }
 
@@ -105,12 +108,14 @@ bool lcir_insertar_final(ListaCircular *lista, int valor) {
         nuevo->sgte = nuevo;
         lista->cabeza = nuevo;
         lista->cola = nuevo;
+        lista->cantidad = 1;
         return true;
     }
 
     nuevo->sgte = lista->cabeza;
     lista->cola->sgte = nuevo;
     lista->cola = nuevo;
+    lista->cantidad++;
     return true;
 }
 
@@ -177,6 +182,7 @@ bool lcir_eliminar_primero(ListaCircular *lista, int valor) {
                 free(actual);
                 lista->cabeza = NULL;
                 lista->cola = NULL;
+                lista->cantidad = 0;
                 return true;
             }
 
@@ -188,6 +194,9 @@ bool lcir_eliminar_primero(ListaCircular *lista, int valor) {
                 lista->cola = anterior;
             }
             free(actual);
+            if (lista->cantidad > 0) {
+                lista->cantidad--;
+            }
             return true;
         }
         anterior = actual;
@@ -242,7 +251,7 @@ void lcir_invertir(ListaCircular *lista) {
  * @note Complejidad temporal: O(1).
  */
 bool lcir_vacia(const ListaCircular *lista) {
-    return lista == NULL || lista->cabeza == NULL;
+    return lista == NULL || lista->cantidad == 0;
 }
 
 /**
@@ -252,23 +261,13 @@ bool lcir_vacia(const ListaCircular *lista) {
  *
  * @return La cantidad de elementos, o 0 si está vacía.
  *
- * @note Complejidad temporal: O(N).
+ * @note Complejidad temporal: O(1).
  */
 int lcir_contar(const ListaCircular *lista) {
-    LCirNodo *actual;
-    int cantidad = 0;
-
-    if (lista == NULL || lista->cabeza == NULL) {
+    if (lista == NULL) {
         return 0;
     }
-
-    actual = lista->cabeza;
-    do {
-        cantidad++;
-        actual = actual->sgte;
-    } while (actual != lista->cabeza);
-
-    return cantidad;
+    return lista->cantidad;
 }
 
 /**
@@ -387,4 +386,5 @@ void lcir_destruir(ListaCircular *lista) {
     free(lista->cabeza);
     lista->cabeza = NULL;
     lista->cola = NULL;
+    lista->cantidad = 0;
 }

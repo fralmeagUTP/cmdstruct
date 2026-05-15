@@ -490,7 +490,7 @@ static void postorden_rec(const NodoAvl *nodo, AvlVisitante visitante, void *con
  *
  * @note Complejidad temporal: O(n).
  */
-static int validar_rec(const NodoAvl *nodo, long minimo, long maximo, int *altura)
+static int validar_rec(const NodoAvl *nodo, long long minimo, long long maximo, int *altura)
 {
     int altura_izq;
     int altura_der;
@@ -501,15 +501,15 @@ static int validar_rec(const NodoAvl *nodo, long minimo, long maximo, int *altur
         return 1;
     }
 
-    if ((long)nodo->valor <= minimo || (long)nodo->valor >= maximo) {
+    if ((long long)nodo->valor <= minimo || (long long)nodo->valor >= maximo) {
         return 0;
     }
 
-    if (!validar_rec(nodo->izquierdo, minimo, (long)nodo->valor, &altura_izq)) {
+    if (!validar_rec(nodo->izquierdo, minimo, (long long)nodo->valor, &altura_izq)) {
         return 0;
     }
 
-    if (!validar_rec(nodo->derecho, (long)nodo->valor, maximo, &altura_der)) {
+    if (!validar_rec(nodo->derecho, (long long)nodo->valor, maximo, &altura_der)) {
         return 0;
     }
 
@@ -917,10 +917,18 @@ AvlResultado avl_recorrer_niveles(const Avl *arbol, AvlVisitante visitante, void
         visitante(actual->valor, contexto);
 
         if (actual->izquierdo != NULL) {
+            if (final >= capacidad) {
+                free(cola);
+                return AVL_ERROR_MEMORIA;
+            }
             cola[final++] = actual->izquierdo;
         }
 
         if (actual->derecho != NULL) {
+            if (final >= capacidad) {
+                free(cola);
+                return AVL_ERROR_MEMORIA;
+            }
             cola[final++] = actual->derecho;
         }
     }
@@ -947,7 +955,7 @@ int avl_es_valido(const Avl *arbol)
     }
 
     altura = 0;
-    return validar_rec(arbol->raiz, (long)INT_MIN - 1L, (long)INT_MAX + 1L, &altura);
+    return validar_rec(arbol->raiz, LLONG_MIN, LLONG_MAX, &altura);
 }
 
 /**

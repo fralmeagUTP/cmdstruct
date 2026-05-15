@@ -10,6 +10,11 @@
  * el archivo de implementacion.
  */
 
+/** @defgroup tad_rojo_negro TAD Rojo-Negro
+ *  @brief Operaciones de arbol rojo-negro.
+ *  @{
+ */
+
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -216,6 +221,8 @@ int rn_es_valido(const RojoNegro *arbol);
  * @param arbol Arbol Rojo-Negro a imprimir.
  */
 void rn_imprimir_arbol(const RojoNegro *arbol);
+
+/** @} */
 
 #ifdef __cplusplus
 }

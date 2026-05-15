@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file rojo_negro.c
  * @brief Implementacion encapsulada del TAD Arbol Rojo-Negro.
  */
@@ -28,126 +28,17 @@ struct RojoNegro {
     size_t tamano;
 };
 
-/**
- * @brief Crea un nuevo nodo Rojo-Negro.
- *
- * @param[in,out] arbol Puntero al árbol (usado para la referencia al nodo nil).
- * @param[in]     valor Entero a insertar en el nodo.
- *
- * @return Puntero al nuevo nodo creado (color rojo por defecto), o NULL si no hay memoria.
- *
- * @note Complejidad temporal: O(1).
- */
 static NodoRN *crear_nodo(RojoNegro *arbol, int valor);
-/**
- * @brief Libera la memoria de todos los nodos en el subárbol dado.
- *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] nodo  Raíz del subárbol a destruir.
- *
- * @note Complejidad temporal: O(n).
- */
 static void liberar_subarbol(RojoNegro *arbol, NodoRN *nodo);
-/**
- * @brief Busca un nodo con el valor dado.
- *
- * @param[in] arbol Puntero constante al árbol.
- * @param[in] valor Valor a buscar.
- *
- * @return Puntero al nodo si se encuentra, o al nodo nil si no existe.
- *
- * @note Complejidad temporal: O(log n).
- */
 static NodoRN *buscar_nodo(const RojoNegro *arbol, int valor);
-/**
- * @brief Devuelve el nodo con el valor mínimo del subárbol.
- *
- * @param[in] arbol Puntero constante al árbol.
- * @param[in] nodo  Raíz del subárbol.
- *
- * @return Puntero al nodo con el valor mínimo.
- *
- * @note Complejidad temporal: O(log n).
- */
 static NodoRN *minimo_nodo(const RojoNegro *arbol, NodoRN *nodo);
-/**
- * @brief Devuelve el nodo con el valor máximo del subárbol.
- *
- * @param[in] arbol Puntero constante al árbol.
- * @param[in] nodo  Raíz del subárbol.
- *
- * @return Puntero al nodo con el valor máximo.
- *
- * @note Complejidad temporal: O(log n).
- */
 static NodoRN *maximo_nodo(const RojoNegro *arbol, NodoRN *nodo);
-/**
- * @brief Realiza una rotación a la izquierda sobre el nodo x.
- *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] x     Nodo sobre el que se realiza la rotación.
- *
- * @note Complejidad temporal: O(1).
- */
 static void rotar_izquierda(RojoNegro *arbol, NodoRN *x);
-/**
- * @brief Realiza una rotación a la derecha sobre el nodo x.
- *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] x     Nodo sobre el que se realiza la rotación.
- *
- * @note Complejidad temporal: O(1).
- */
 static void rotar_derecha(RojoNegro *arbol, NodoRN *x);
-/**
- * @brief Corrige violaciones a las propiedades Rojo-Negro después de una inserción.
- *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] z     Nodo recién insertado que puede estar violando reglas.
- *
- * @note Complejidad temporal: O(log n).
- */
 static void arreglar_insercion(RojoNegro *arbol, NodoRN *z);
-/**
- * @brief Reemplaza el subárbol con raíz u por el subárbol con raíz v.
- *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] u     Nodo que será reemplazado.
- * @param[in,out] v     Nodo que tomará el lugar de u.
- *
- * @note Complejidad temporal: O(1).
- */
 static void trasplantar(RojoNegro *arbol, NodoRN *u, NodoRN *v);
-/**
- * @brief Corrige violaciones a las propiedades Rojo-Negro después de una eliminación.
- *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] x     Nodo auxiliar desde el que se empiezan las correcciones.
- *
- * @note Complejidad temporal: O(log n).
- */
 static void arreglar_eliminacion(RojoNegro *arbol, NodoRN *x);
-/**
- * @brief Calcula recursivamente la altura de un nodo.
- *
- * @param[in] arbol Puntero constante al árbol.
- * @param[in] nodo  Nodo actual.
- *
- * @return La altura del nodo.
- *
- * @note Complejidad temporal: O(n).
- */
 static int altura_rec(const RojoNegro *arbol, const NodoRN *nodo);
-/**
- * @brief Cuenta recursivamente el número de hojas en el subárbol.
- *
- * @param[in] arbol Puntero constante al árbol.
- * @param[in] nodo  Nodo actual.
- *
- * @return La cantidad de hojas en el subárbol.
- *
- * @note Complejidad temporal: O(n).
- */
 static size_t hojas_rec(const RojoNegro *arbol, const NodoRN *nodo);
 static void preorden_rec(const RojoNegro *arbol, const NodoRN *nodo,
                          int nivel, RNVisitador visitar, void *contexto);
@@ -159,7 +50,7 @@ static int validar_rec(const RojoNegro *arbol, const NodoRN *nodo,
                        long min, long max, int negros, int *altura_negra);
 
 /**
- * @brief Crea un Árbol Rojo-Negro vacío.
+ * @brief Crea un Ãrbol Rojo-Negro vacÃ­o.
  *
  * @details
  * Inicializa la estructura principal y el nodo centinela (nil) que sirve
@@ -167,7 +58,7 @@ static int validar_rec(const RojoNegro *arbol, const NodoRN *nodo,
  *
  * @return Puntero a la nueva estructura RojoNegro, o NULL si falla la memoria.
  *
- * @post El árbol queda listo para su uso con tamaño 0.
+ * @post El Ã¡rbol queda listo para su uso con tamaÃ±o 0.
  * @note Complejidad temporal: O(1).
  */
 RojoNegro *rn_crear(void)
@@ -196,11 +87,11 @@ RojoNegro *rn_crear(void)
 }
 
 /**
- * @brief Destruye el árbol y libera toda su memoria.
+ * @brief Destruye el Ã¡rbol y libera toda su memoria.
  *
- * @param[in,out] arbol Puntero al árbol que se va a destruir.
+ * @param[in,out] arbol Puntero al Ã¡rbol que se va a destruir.
  *
- * @post El árbol queda destruido.
+ * @post El Ã¡rbol queda destruido.
  * @note Complejidad temporal: O(n).
  */
 void rn_destruir(RojoNegro *arbol)
@@ -215,13 +106,13 @@ void rn_destruir(RojoNegro *arbol)
 }
 
 /**
- * @brief Vacía el árbol eliminando todos sus nodos sin destruir la estructura.
+ * @brief VacÃ­a el Ã¡rbol eliminando todos sus nodos sin destruir la estructura.
  *
- * @param[in,out] arbol Puntero al árbol.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
  *
- * @return RN_OK si se vació exitosamente. RN_ERROR_NULO si el árbol es NULL.
+ * @return RN_OK si se vaciÃ³ exitosamente. RN_ERROR_NULO si el Ã¡rbol es NULL.
  *
- * @post El tamaño vuelve a 0 y la raíz es el nodo nil.
+ * @post El tamaÃ±o vuelve a 0 y la raÃ­z es el nodo nil.
  * @note Complejidad temporal: O(n).
  */
 RNResultado rn_limpiar(RojoNegro *arbol)
@@ -239,15 +130,15 @@ RNResultado rn_limpiar(RojoNegro *arbol)
 }
 
 /**
- * @brief Inserta un nuevo valor en el Árbol Rojo-Negro.
+ * @brief Inserta un nuevo valor en el Ãrbol Rojo-Negro.
  *
- * @param[in,out] arbol Puntero al árbol.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
  * @param[in]     valor Entero a insertar.
  *
- * @return RN_OK si se insertó, RN_ERROR_DUPLICADO si ya existía,
- *         o RN_ERROR_MEMORIA si falló malloc.
+ * @return RN_OK si se insertÃ³, RN_ERROR_DUPLICADO si ya existÃ­a,
+ *         o RN_ERROR_MEMORIA si fallÃ³ malloc.
  *
- * @post El tamaño se incrementa en 1 si fue exitoso.
+ * @post El tamaÃ±o se incrementa en 1 si fue exitoso.
  * @note Complejidad temporal: O(log n).
  */
 RNResultado rn_insertar(RojoNegro *arbol, int valor)
@@ -292,14 +183,14 @@ RNResultado rn_insertar(RojoNegro *arbol, int valor)
 }
 
 /**
- * @brief Elimina un valor específico del Árbol Rojo-Negro.
+ * @brief Elimina un valor especÃ­fico del Ãrbol Rojo-Negro.
  *
- * @param[in,out] arbol Puntero al árbol.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
  * @param[in]     valor Entero a eliminar.
  *
- * @return RN_OK si se eliminó, RN_ERROR_NO_EXISTE si no se encontró.
+ * @return RN_OK si se eliminÃ³, RN_ERROR_NO_EXISTE si no se encontrÃ³.
  *
- * @post El tamaño se reduce en 1 si fue exitoso.
+ * @post El tamaÃ±o se reduce en 1 si fue exitoso.
  * @note Complejidad temporal: O(log n).
  */
 RNResultado rn_eliminar(RojoNegro *arbol, int valor)
@@ -361,12 +252,12 @@ RNResultado rn_eliminar(RojoNegro *arbol, int valor)
 }
 
 /**
- * @brief Comprueba si un valor existe en el Árbol Rojo-Negro.
+ * @brief Comprueba si un valor existe en el Ãrbol Rojo-Negro.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  * @param[in] valor Entero a buscar.
  *
- * @return 1 si lo encuentra, 0 si no existe o el árbol es NULL.
+ * @return 1 si lo encuentra, 0 si no existe o el Ã¡rbol es NULL.
  *
  * @note Complejidad temporal: O(log n).
  */
@@ -380,11 +271,11 @@ int rn_contiene(const RojoNegro *arbol, int valor)
 }
 
 /**
- * @brief Verifica si el árbol está vacío.
+ * @brief Verifica si el Ã¡rbol estÃ¡ vacÃ­o.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  *
- * @return 1 si está vacío o es NULL, 0 en caso contrario.
+ * @return 1 si estÃ¡ vacÃ­o o es NULL, 0 en caso contrario.
  *
  * @note Complejidad temporal: O(1).
  */
@@ -394,11 +285,11 @@ int rn_esta_vacio(const RojoNegro *arbol)
 }
 
 /**
- * @brief Obtiene el número total de nodos en el árbol.
+ * @brief Obtiene el nÃºmero total de nodos en el Ã¡rbol.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  *
- * @return El número de nodos.
+ * @return El nÃºmero de nodos.
  *
  * @note Complejidad temporal: O(1).
  */
@@ -408,12 +299,12 @@ size_t rn_tamano(const RojoNegro *arbol)
 }
 
 /**
- * @brief Obtiene el valor mínimo del Árbol Rojo-Negro.
+ * @brief Obtiene el valor mÃ­nimo del Ãrbol Rojo-Negro.
  *
- * @param[in]  arbol  Puntero constante al árbol.
- * @param[out] salida Puntero donde se almacenará el mínimo.
+ * @param[in]  arbol  Puntero constante al Ã¡rbol.
+ * @param[out] salida Puntero donde se almacenarÃ¡ el mÃ­nimo.
  *
- * @return RN_OK si se obtuvo el mínimo, RN_ERROR_VACIO si está vacío.
+ * @return RN_OK si se obtuvo el mÃ­nimo, RN_ERROR_VACIO si estÃ¡ vacÃ­o.
  *
  * @note Complejidad temporal: O(log n).
  */
@@ -435,12 +326,12 @@ RNResultado rn_minimo(const RojoNegro *arbol, int *salida)
 }
 
 /**
- * @brief Obtiene el valor máximo del Árbol Rojo-Negro.
+ * @brief Obtiene el valor mÃ¡ximo del Ãrbol Rojo-Negro.
  *
- * @param[in]  arbol  Puntero constante al árbol.
- * @param[out] salida Puntero donde se almacenará el máximo.
+ * @param[in]  arbol  Puntero constante al Ã¡rbol.
+ * @param[out] salida Puntero donde se almacenarÃ¡ el mÃ¡ximo.
  *
- * @return RN_OK si se obtuvo el máximo, RN_ERROR_VACIO si está vacío.
+ * @return RN_OK si se obtuvo el mÃ¡ximo, RN_ERROR_VACIO si estÃ¡ vacÃ­o.
  *
  * @note Complejidad temporal: O(log n).
  */
@@ -462,11 +353,11 @@ RNResultado rn_maximo(const RojoNegro *arbol, int *salida)
 }
 
 /**
- * @brief Obtiene la altura del árbol (incluyendo nodos nil como fin).
+ * @brief Obtiene la altura del Ã¡rbol (incluyendo nodos nil como fin).
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  *
- * @return La altura del árbol, o 0 si está vacío.
+ * @return La altura del Ã¡rbol, o 0 si estÃ¡ vacÃ­o.
  *
  * @note Complejidad temporal: O(n) (se recalcula iterando).
  */
@@ -480,11 +371,11 @@ int rn_altura(const RojoNegro *arbol)
 }
 
 /**
- * @brief Cuenta la cantidad de nodos hoja en el árbol (sin contar el nil).
+ * @brief Cuenta la cantidad de nodos hoja en el Ã¡rbol (sin contar el nil).
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  *
- * @return Número de hojas.
+ * @return NÃºmero de hojas.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -500,11 +391,11 @@ size_t rn_contar_hojas(const RojoNegro *arbol)
 /**
  * @brief Ejecuta un recorrido preorden y aplica un visitador.
  *
- * @param[in] arbol     Puntero constante al árbol.
+ * @param[in] arbol     Puntero constante al Ã¡rbol.
  * @param[in] visitar   Callback a invocar en cada nodo.
  * @param[in] contexto  Datos adicionales para el callback.
  *
- * @return RN_OK si se recorrió correctamente.
+ * @return RN_OK si se recorriÃ³ correctamente.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -521,11 +412,11 @@ RNResultado rn_recorrer_preorden(const RojoNegro *arbol, RNVisitador visitar, vo
 /**
  * @brief Ejecuta un recorrido inorden y aplica un visitador.
  *
- * @param[in] arbol     Puntero constante al árbol.
+ * @param[in] arbol     Puntero constante al Ã¡rbol.
  * @param[in] visitar   Callback a invocar en cada nodo.
  * @param[in] contexto  Datos adicionales para el callback.
  *
- * @return RN_OK si se recorrió correctamente.
+ * @return RN_OK si se recorriÃ³ correctamente.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -542,11 +433,11 @@ RNResultado rn_recorrer_inorden(const RojoNegro *arbol, RNVisitador visitar, voi
 /**
  * @brief Ejecuta un recorrido postorden y aplica un visitador.
  *
- * @param[in] arbol     Puntero constante al árbol.
+ * @param[in] arbol     Puntero constante al Ã¡rbol.
  * @param[in] visitar   Callback a invocar en cada nodo.
  * @param[in] contexto  Datos adicionales para el callback.
  *
- * @return RN_OK si se recorrió correctamente.
+ * @return RN_OK si se recorriÃ³ correctamente.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -563,11 +454,11 @@ RNResultado rn_recorrer_postorden(const RojoNegro *arbol, RNVisitador visitar, v
 /**
  * @brief Ejecuta un recorrido por niveles (BFS) y aplica un visitador.
  *
- * @param[in] arbol     Puntero constante al árbol.
+ * @param[in] arbol     Puntero constante al Ã¡rbol.
  * @param[in] visitar   Callback a invocar en cada nodo.
  * @param[in] contexto  Datos adicionales para el callback.
  *
- * @return RN_OK si se recorrió correctamente. RN_ERROR_MEMORIA si falla la cola interna.
+ * @return RN_OK si se recorriÃ³ correctamente. RN_ERROR_MEMORIA si falla la cola interna.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -581,6 +472,7 @@ RNResultado rn_recorrer_niveles(const RojoNegro *arbol, RNVisitador visitar, voi
     ElementoCola *cola;
     size_t frente;
     size_t fin;
+    size_t capacidad;
 
     if (arbol == NULL || visitar == NULL) {
         return RN_ERROR_NULO;
@@ -589,7 +481,8 @@ RNResultado rn_recorrer_niveles(const RojoNegro *arbol, RNVisitador visitar, voi
         return RN_OK;
     }
 
-    cola = (ElementoCola *)malloc(arbol->tamano * sizeof(ElementoCola));
+    capacidad = arbol->tamano;
+    cola = (ElementoCola *)malloc(capacidad * sizeof(ElementoCola));
     if (cola == NULL) {
         return RN_ERROR_MEMORIA;
     }
@@ -610,11 +503,19 @@ RNResultado rn_recorrer_niveles(const RojoNegro *arbol, RNVisitador visitar, voi
                 contexto);
 
         if (actual->izq != arbol->nil) {
+            if (fin >= capacidad) {
+                free(cola);
+                return RN_ERROR_MEMORIA;
+            }
             cola[fin].nodo = actual->izq;
             cola[fin].nivel = nivel + 1;
             fin++;
         }
         if (actual->der != arbol->nil) {
+            if (fin >= capacidad) {
+                free(cola);
+                return RN_ERROR_MEMORIA;
+            }
             cola[fin].nodo = actual->der;
             cola[fin].nivel = nivel + 1;
             fin++;
@@ -626,11 +527,11 @@ RNResultado rn_recorrer_niveles(const RojoNegro *arbol, RNVisitador visitar, voi
 }
 
 /**
- * @brief Valida que la estructura cumpla estrictamente las propiedades del Árbol Rojo-Negro.
+ * @brief Valida que la estructura cumpla estrictamente las propiedades del Ãrbol Rojo-Negro.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  *
- * @return 1 si es un RN válido, 0 si hay violaciones.
+ * @return 1 si es un RN vÃ¡lido, 0 si hay violaciones.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -654,9 +555,9 @@ int rn_es_valido(const RojoNegro *arbol)
 }
 
 /**
- * @brief Función recursiva para imprimir el árbol Rojo-Negro gráficamente.
+ * @brief FunciÃ³n recursiva para imprimir el Ã¡rbol Rojo-Negro grÃ¡ficamente.
  *
- * @param[in] arbol Puntero al árbol (usado para chequear nil).
+ * @param[in] arbol Puntero al Ã¡rbol (usado para chequear nil).
  * @param[in] nodo  Puntero al nodo actual.
  * @param[in] n     Profundidad actual.
  *
@@ -671,7 +572,7 @@ static void imprimir_rn_rec(const RojoNegro *arbol, NodoRN *nodo, int n) {
         printf("    ");
     }
     
-    // Usar códigos ANSI para colores en consola. Rojo = \033[31m, Gris oscuro = \033[90m
+    // Usar cÃ³digos ANSI para colores en consola. Rojo = \033[31m, Gris oscuro = \033[90m
     if (nodo->color == COLOR_ROJO) {
         printf("\033[31m%d\033[0m\n", nodo->valor);
     } else {
@@ -682,9 +583,9 @@ static void imprimir_rn_rec(const RojoNegro *arbol, NodoRN *nodo, int n) {
 }
 
 /**
- * @brief Imprime una representación gráfica del árbol RN en consola.
+ * @brief Imprime una representaciÃ³n grÃ¡fica del Ã¡rbol RN en consola.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -699,7 +600,7 @@ void rn_imprimir_arbol(const RojoNegro *arbol) {
 /**
  * @brief Crea un nuevo nodo Rojo-Negro.
  *
- * @param[in,out] arbol Puntero al árbol (usado para la referencia al nodo nil).
+ * @param[in]     arbol Puntero al Ã¡rbol (usado para la referencia al nodo nil).
  * @param[in]     valor Entero a insertar en el nodo.
  *
  * @return Puntero al nuevo nodo creado (color rojo por defecto), o NULL si no hay memoria.
@@ -724,10 +625,10 @@ static NodoRN *crear_nodo(RojoNegro *arbol, int valor)
 }
 
 /**
- * @brief Libera la memoria de todos los nodos en el subárbol dado.
+ * @brief Libera la memoria de todos los nodos en el subÃ¡rbol dado.
  *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] nodo  Raíz del subárbol a destruir.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
+ * @param[in,out] nodo  RaÃ­z del subÃ¡rbol a destruir.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -745,7 +646,7 @@ static void liberar_subarbol(RojoNegro *arbol, NodoRN *nodo)
 /**
  * @brief Busca un nodo con el valor dado.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  * @param[in] valor Valor a buscar.
  *
  * @return Puntero al nodo si se encuentra, o al nodo nil si no existe.
@@ -764,12 +665,12 @@ static NodoRN *buscar_nodo(const RojoNegro *arbol, int valor)
 }
 
 /**
- * @brief Devuelve el nodo con el valor mínimo del subárbol.
+ * @brief Devuelve el nodo con el valor mÃ­nimo del subÃ¡rbol.
  *
- * @param[in] arbol Puntero constante al árbol.
- * @param[in] nodo  Raíz del subárbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
+ * @param[in] nodo  RaÃ­z del subÃ¡rbol.
  *
- * @return Puntero al nodo con el valor mínimo.
+ * @return Puntero al nodo con el valor mÃ­nimo.
  *
  * @note Complejidad temporal: O(log n).
  */
@@ -783,12 +684,12 @@ static NodoRN *minimo_nodo(const RojoNegro *arbol, NodoRN *nodo)
 }
 
 /**
- * @brief Devuelve el nodo con el valor máximo del subárbol.
+ * @brief Devuelve el nodo con el valor mÃ¡ximo del subÃ¡rbol.
  *
- * @param[in] arbol Puntero constante al árbol.
- * @param[in] nodo  Raíz del subárbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
+ * @param[in] nodo  RaÃ­z del subÃ¡rbol.
  *
- * @return Puntero al nodo con el valor máximo.
+ * @return Puntero al nodo con el valor mÃ¡ximo.
  *
  * @note Complejidad temporal: O(log n).
  */
@@ -802,10 +703,10 @@ static NodoRN *maximo_nodo(const RojoNegro *arbol, NodoRN *nodo)
 }
 
 /**
- * @brief Realiza una rotación a la izquierda sobre el nodo x.
+ * @brief Realiza una rotaciÃ³n a la izquierda sobre el nodo x.
  *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] x     Nodo sobre el que se realiza la rotación.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
+ * @param[in,out] x     Nodo sobre el que se realiza la rotaciÃ³n.
  *
  * @note Complejidad temporal: O(1).
  */
@@ -832,10 +733,10 @@ static void rotar_izquierda(RojoNegro *arbol, NodoRN *x)
 }
 
 /**
- * @brief Realiza una rotación a la derecha sobre el nodo x.
+ * @brief Realiza una rotaciÃ³n a la derecha sobre el nodo x.
  *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] x     Nodo sobre el que se realiza la rotación.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
+ * @param[in,out] x     Nodo sobre el que se realiza la rotaciÃ³n.
  *
  * @note Complejidad temporal: O(1).
  */
@@ -862,10 +763,10 @@ static void rotar_derecha(RojoNegro *arbol, NodoRN *x)
 }
 
 /**
- * @brief Corrige violaciones a las propiedades Rojo-Negro después de una inserción.
+ * @brief Corrige violaciones a las propiedades Rojo-Negro despuÃ©s de una inserciÃ³n.
  *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] z     Nodo recién insertado que puede estar violando reglas.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
+ * @param[in,out] z     Nodo reciÃ©n insertado que puede estar violando reglas.
  *
  * @note Complejidad temporal: O(log n).
  */
@@ -913,11 +814,11 @@ static void arreglar_insercion(RojoNegro *arbol, NodoRN *z)
 }
 
 /**
- * @brief Reemplaza el subárbol con raíz u por el subárbol con raíz v.
+ * @brief Reemplaza el subÃ¡rbol con raÃ­z u por el subÃ¡rbol con raÃ­z v.
  *
- * @param[in,out] arbol Puntero al árbol.
- * @param[in,out] u     Nodo que será reemplazado.
- * @param[in,out] v     Nodo que tomará el lugar de u.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
+ * @param[in,out] u     Nodo que serÃ¡ reemplazado.
+ * @param[in,out] v     Nodo que tomarÃ¡ el lugar de u.
  *
  * @note Complejidad temporal: O(1).
  */
@@ -935,9 +836,9 @@ static void trasplantar(RojoNegro *arbol, NodoRN *u, NodoRN *v)
 }
 
 /**
- * @brief Corrige violaciones a las propiedades Rojo-Negro después de una eliminación.
+ * @brief Corrige violaciones a las propiedades Rojo-Negro despuÃ©s de una eliminaciÃ³n.
  *
- * @param[in,out] arbol Puntero al árbol.
+ * @param[in,out] arbol Puntero al Ã¡rbol.
  * @param[in,out] x     Nodo auxiliar desde el que se empiezan las correcciones.
  *
  * @note Complejidad temporal: O(log n).
@@ -1006,7 +907,7 @@ static void arreglar_eliminacion(RojoNegro *arbol, NodoRN *x)
 /**
  * @brief Calcula recursivamente la altura de un nodo.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  * @param[in] nodo  Nodo actual.
  *
  * @return La altura del nodo.
@@ -1029,12 +930,12 @@ static int altura_rec(const RojoNegro *arbol, const NodoRN *nodo)
 }
 
 /**
- * @brief Cuenta recursivamente el número de hojas en el subárbol.
+ * @brief Cuenta recursivamente el nÃºmero de hojas en el subÃ¡rbol.
  *
- * @param[in] arbol Puntero constante al árbol.
+ * @param[in] arbol Puntero constante al Ã¡rbol.
  * @param[in] nodo  Nodo actual.
  *
- * @return La cantidad de hojas en el subárbol.
+ * @return La cantidad de hojas en el subÃ¡rbol.
  *
  * @note Complejidad temporal: O(n).
  */
@@ -1050,6 +951,17 @@ static size_t hojas_rec(const RojoNegro *arbol, const NodoRN *nodo)
     return hojas_rec(arbol, nodo->izq) + hojas_rec(arbol, nodo->der);
 }
 
+/**
+ * @brief Recorre el subarbol en preorden y ejecuta el visitador.
+ *
+ * @param[in] arbol    Puntero constante al arbol.
+ * @param[in] nodo     Nodo actual del recorrido.
+ * @param[in] nivel    Nivel del nodo actual (raiz = 0).
+ * @param[in] visitar  Callback del visitador.
+ * @param[in] contexto Contexto del usuario para el callback.
+ *
+ * @note Complejidad temporal: O(n).
+ */
 static void preorden_rec(const RojoNegro *arbol, const NodoRN *nodo,
                          int nivel, RNVisitador visitar, void *contexto)
 {
@@ -1062,6 +974,17 @@ static void preorden_rec(const RojoNegro *arbol, const NodoRN *nodo,
     preorden_rec(arbol, nodo->der, nivel + 1, visitar, contexto);
 }
 
+/**
+ * @brief Recorre el subarbol en inorden y ejecuta el visitador.
+ *
+ * @param[in] arbol    Puntero constante al arbol.
+ * @param[in] nodo     Nodo actual del recorrido.
+ * @param[in] nivel    Nivel del nodo actual (raiz = 0).
+ * @param[in] visitar  Callback del visitador.
+ * @param[in] contexto Contexto del usuario para el callback.
+ *
+ * @note Complejidad temporal: O(n).
+ */
 static void inorden_rec(const RojoNegro *arbol, const NodoRN *nodo,
                         int nivel, RNVisitador visitar, void *contexto)
 {
@@ -1074,6 +997,17 @@ static void inorden_rec(const RojoNegro *arbol, const NodoRN *nodo,
     inorden_rec(arbol, nodo->der, nivel + 1, visitar, contexto);
 }
 
+/**
+ * @brief Recorre el subarbol en postorden y ejecuta el visitador.
+ *
+ * @param[in] arbol    Puntero constante al arbol.
+ * @param[in] nodo     Nodo actual del recorrido.
+ * @param[in] nivel    Nivel del nodo actual (raiz = 0).
+ * @param[in] visitar  Callback del visitador.
+ * @param[in] contexto Contexto del usuario para el callback.
+ *
+ * @note Complejidad temporal: O(n).
+ */
 static void postorden_rec(const RojoNegro *arbol, const NodoRN *nodo,
                           int nivel, RNVisitador visitar, void *contexto)
 {
@@ -1086,6 +1020,20 @@ static void postorden_rec(const RojoNegro *arbol, const NodoRN *nodo,
     visitar(nodo->valor, nivel, nodo->color == COLOR_ROJO ? 1 : 0, contexto);
 }
 
+/**
+ * @brief Valida recursivamente las invariantes del arbol Rojo-Negro.
+ *
+ * @param[in] arbol        Puntero constante al arbol.
+ * @param[in] nodo         Nodo actual a validar.
+ * @param[in] min          Limite inferior estricto para propiedad ABB.
+ * @param[in] max          Limite superior estricto para propiedad ABB.
+ * @param[in] negros       Conteo acumulado de nodos negros en la ruta.
+ * @param[in,out] altura_negra Altura negra esperada compartida entre rutas.
+ *
+ * @return 1 si el subarbol es valido; 0 en caso contrario.
+ *
+ * @note Complejidad temporal: O(n).
+ */
 static int validar_rec(const RojoNegro *arbol, const NodoRN *nodo,
                        long min, long max, int negros, int *altura_negra)
 {

@@ -32,6 +32,8 @@ static void nodo_destruir(NodoAbb *nodo);
 static int insertar_rec(NodoAbb **nodo, int valor);
 static int eliminar_rec(NodoAbb **nodo, int valor);
 static NodoAbb *extraer_minimo(NodoAbb **nodo);
+static const NodoAbb *nodo_minimo(const NodoAbb *nodo);
+static const NodoAbb *nodo_maximo(const NodoAbb *nodo);
 static const NodoAbb *buscar_nodo(const NodoAbb *nodo, int valor);
 static int altura_rec(const NodoAbb *nodo);
 static size_t contar_hojas_rec(const NodoAbb *nodo);
@@ -125,7 +127,7 @@ void abb_limpiar(Abb *arbol)
  */
 int abb_esta_vacio(const Abb *arbol)
 {
-    return (arbol == NULL || arbol->raiz == NULL) ? 1 : 0;
+    return (arbol == NULL || arbol->tamano == 0U) ? 1 : 0;
 }
 
 /**
@@ -225,18 +227,17 @@ int abb_contiene(const Abb *arbol, int valor)
  */
 int abb_minimo(const Abb *arbol, int *salida)
 {
-    const NodoAbb *actual;
+    const NodoAbb *minimo;
 
     if (arbol == NULL || salida == NULL || arbol->raiz == NULL) {
         return 0;
     }
 
-    actual = arbol->raiz;
-    while (actual->izquierdo != NULL) {
-        actual = actual->izquierdo;
+    minimo = nodo_minimo(arbol->raiz);
+    if (minimo == NULL) {
+        return 0;
     }
-
-    *salida = actual->valor;
+    *salida = minimo->valor;
     return 1;
 }
 
@@ -257,18 +258,17 @@ int abb_minimo(const Abb *arbol, int *salida)
  */
 int abb_maximo(const Abb *arbol, int *salida)
 {
-    const NodoAbb *actual;
+    const NodoAbb *maximo;
 
     if (arbol == NULL || salida == NULL || arbol->raiz == NULL) {
         return 0;
     }
 
-    actual = arbol->raiz;
-    while (actual->derecho != NULL) {
-        actual = actual->derecho;
+    maximo = nodo_maximo(arbol->raiz);
+    if (maximo == NULL) {
+        return 0;
     }
-
-    *salida = actual->valor;
+    *salida = maximo->valor;
     return 1;
 }
 
@@ -615,6 +615,40 @@ static NodoAbb *extraer_minimo(NodoAbb **nodo)
     }
 
     return extraer_minimo(&(*nodo)->izquierdo);
+}
+
+/**
+ * @brief Obtiene el nodo con menor valor en un subÃ¡rbol.
+ *
+ * @param[in] nodo RaÃ­z del subÃ¡rbol.
+ * @return Puntero al nodo mÃ­nimo, o NULL si el subÃ¡rbol estÃ¡ vacÃ­o.
+ */
+static const NodoAbb *nodo_minimo(const NodoAbb *nodo)
+{
+    const NodoAbb *actual = nodo;
+
+    while (actual != NULL && actual->izquierdo != NULL) {
+        actual = actual->izquierdo;
+    }
+
+    return actual;
+}
+
+/**
+ * @brief Obtiene el nodo con mayor valor en un subÃ¡rbol.
+ *
+ * @param[in] nodo RaÃ­z del subÃ¡rbol.
+ * @return Puntero al nodo mÃ¡ximo, o NULL si el subÃ¡rbol estÃ¡ vacÃ­o.
+ */
+static const NodoAbb *nodo_maximo(const NodoAbb *nodo)
+{
+    const NodoAbb *actual = nodo;
+
+    while (actual != NULL && actual->derecho != NULL) {
+        actual = actual->derecho;
+    }
+
+    return actual;
 }
 
 /**
